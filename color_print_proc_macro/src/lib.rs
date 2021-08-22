@@ -9,14 +9,8 @@
 
 extern crate proc_macro;
 
-use proc_macro::{
-    TokenStream,
-};
-use proc_macro2::{
-    TokenStream as TokenStream2,
-    Span,
-    Ident,
-};
+use proc_macro::TokenStream;
+use proc_macro2::{TokenStream as TokenStream2};
 use quote::{
     quote,
     ToTokens,
@@ -29,6 +23,10 @@ use syn::{
     Token,
     Lit,
 };
+
+mod color_code;
+
+use color_code::ColorCode;
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
 #[proc_macro]
@@ -103,11 +101,12 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 format_args.push(arg.to_token_stream());
                 current_placeholder_idx += 1;
             },
-            Node::Ansi(color_codes) => {
-                for color_code in color_codes.split(',').map(|s| s.trim()) {
+            Node::Color(color_codes) => {
+                for color_code in color_codes.split(',') {
+                    let color_code = ColorCode::from(color_code);
                     // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
                     final_format_string.push_str("{}");
-                    let token_stream = token_stream_from_color_code(color_code);
+                    let token_stream = color_code.into();
                     format_args.push(token_stream);
                 }
             }
@@ -133,15 +132,15 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 ///  - `Placeholder("{:?}")`,
 ///  - `Text(", happy day")`.
 ///
-/// The third kind of node: `Ansi(&str)`, represents a color code to apply.
+/// The third kind of node: `Color(&str)`, represents a color code to apply.
 ///
 /// E.g., the format string `"This is a <blue>{}<clear> idea"` will have 7 nodes:
 ///  - `Text("This is a ")`
-///  - `Ansi("blue")`
+///  - `Color("blue")`
 ///  - `Text("")`
 ///  - `Placeholder("{}")`
 ///  - `Text("")`
-///  - `Ansi("clear")`
+///  - `Color("clear")`
 ///  - `Text(" idea")`
 ///
 /// Note: empty text nodes `Text("")` might be removed in a future version.
@@ -149,7 +148,7 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 enum Node<'a> {
     Text(&'a str),
     Placeholder(&'a str),
-    Ansi(&'a str),
+    Color(ColorCode<'a>),
 }
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
@@ -197,7 +196,8 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
             Context::Color(color_start) => {
                 if c == '>' {
                     // Handle the end of a color code:
-                    nodes.push(Node::Ansi(&input[color_start+1..i]));
+                    let color_code = input[color_start+1..i].into();
+                    nodes.push(Node::Color(color_code));
                     context = Context::Text(i + 1);
                 }
             },
@@ -217,27 +217,6 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
             Err("Format string: unclosed color tag".to_owned())
         }
     }
-}
-
-/// Transforms a single color code like `"red"`, `"bold"` to a constant name.
-fn color_code_to_constant_name(color_code: &str) -> String {
-    color_code.chars()
-        .map(|c| match c {
-            'a'..='z' => c.to_ascii_uppercase(),
-            '-' => '_',
-            _ => c,
-        })
-        .collect()
-}
-
-/// Transforms a "color/style code" like `"red"` or `"bold"` into a token stream, being a Rust path
-/// to the wanted lazy constant. The given lazy constant will give the right string sequence,
-/// considering `terminfo`, to set the given color/style.
-fn token_stream_from_color_code(color_code: &str) -> TokenStream2 {
-    let constant_name = color_code_to_constant_name(color_code);
-    let constant_ident = Ident::new(&constant_name, Span::call_site());
-    let quoted = quote! { *color_print::#constant_ident };
-    quoted.into()
 }
 
 #[cfg(test)]

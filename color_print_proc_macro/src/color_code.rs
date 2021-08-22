@@ -1,0 +1,53 @@
+//! Implements the struct `ColorCode`, a `&str` wrapper which can be converted to a
+//! `proc_macro2::TokenStream` representing a `color_print` lazy constant.
+
+use std::ops::Deref;
+
+use proc_macro2::{TokenStream as TokenStream2};
+use proc_macro2::{
+    Span,
+    Ident,
+};
+use quote::quote;
+
+#[derive(Debug)]
+pub struct ColorCode<'a>(&'a str);
+
+impl<'a> ColorCode<'a> {
+    /// Transforms a single color code like `"red"`, `"bold"` to a constant name.
+    pub fn to_constant_name(&self) -> String {
+        self.0.chars()
+            .map(|c| match c {
+                'a'..='z' => c.to_ascii_uppercase(),
+                '-' => '_',
+                _ => c,
+            })
+        .collect()
+    }
+}
+
+impl<'a> Deref for ColorCode<'a> {
+    type Target = str;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl<'a> From<&'a str> for ColorCode<'a> {
+    fn from(code: &'a str) -> ColorCode {
+        Self(code.trim())
+    }
+}
+
+/// Transforms a "color/style code" like `"red"` or `"bold"` into a token stream, being a Rust path
+/// to the wanted lazy constant. The given lazy constant will give the right string sequence,
+/// considering `terminfo`, to set the given color/style.
+impl<'a> From<ColorCode<'a>> for TokenStream2 {
+    fn from(color_code: ColorCode) -> TokenStream2 {
+        let constant_name = color_code.to_constant_name();
+        let constant_ident = Ident::new(&constant_name, Span::call_site());
+        let quoted = quote! { *color_print::#constant_ident };
+        quoted.into()
+    }
+}
