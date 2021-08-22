@@ -58,9 +58,11 @@ pub use color_print_proc_macro::{
 use lazy_static::lazy_static;
 use terminfo::Database;
 
-pub mod color;
-pub mod style;
-pub mod all_ansi_constants;
+mod color;
+mod style;
+
+pub use color::*;
+pub use style::*;
 
 lazy_static! {
     static ref TERMINFO: Option<Database> = Database::from_env().ok();

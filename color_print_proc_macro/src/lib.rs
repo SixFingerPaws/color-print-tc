@@ -236,7 +236,7 @@ fn color_code_to_constant_name(color_code: &str) -> String {
 fn token_stream_from_color_code(color_code: &str) -> TokenStream2 {
     let constant_name = color_code_to_constant_name(color_code);
     let constant_ident = Ident::new(&constant_name, Span::call_site());
-    let quoted = quote! { *color_print::all_ansi_constants::#constant_ident };
+    let quoted = quote! { *color_print::#constant_ident };
     quoted.into()
 }
 
