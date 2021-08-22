@@ -1,3 +1,7 @@
+//! Lazy constants representing the ANSI codes for setting terminal colors.
+//!
+//! Terminfo is used internally to guess the right codes.
+
 use lazy_static::lazy_static;
 use terminfo::{
     expand,
@@ -45,20 +49,30 @@ lazy_static! {
     pub static ref BG_BRIGHT_WHITE: String = background(15);
 }
 
+/// Gets the ANSI code which sets the foreground color to the given color (0 to 15 included).
 fn foreground(v: u8) -> String {
+    #[cfg(debug_assertions)]
+    assert!(v < 16);
+
     expand1_string::<cap::SetAForeground>(v)
 }
 
+/// Gets the ANSI code which sets the background color to the given color (0 to 15 included).
 fn background(v: u8) -> String {
+    #[cfg(debug_assertions)]
+    assert!(v < 16);
+
     expand1_string::<cap::SetABackground>(v)
 }
 
+/// Shortcut function for the `foreground()` and `background()` functions.
 fn expand1_string<'a, T>(v: u8) -> String
 where T: Capability<'a> + AsRef<[u8]>
 {
     expand1::<'a, T>(v).unwrap_or_else(|| String::new())
 }
 
+/// Shortcut function for the `foreground()` and `background()` functions.
 fn expand1<'a, T>(v: u8) -> Option<String>
 where T: Capability<'a> + AsRef<[u8]>
 {

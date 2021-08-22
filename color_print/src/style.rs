@@ -1,3 +1,8 @@
+//! Lazy constants representing the ANSI codes for setting terminal styles, like bold, underline,
+//! etc...
+//!
+//! Terminfo is used internally to guess the right codes.
+
 use lazy_static::lazy_static;
 use terminfo::{
     expand,
@@ -17,12 +22,14 @@ lazy_static! {
     pub static ref DIM: String = style::<cap::EnterDimMode>();
 }
 
+/// Gets the ANSI code which sets the given style `T`.
 fn style<'a, T>() -> String
 where T: Capability<'a> + AsRef<[u8]>
 {
     expand0::<'a, T>().unwrap_or_else(|| String::new())
 }
 
+/// Shortcut function for the `style()` function.
 fn expand0<'a, T>() -> Option<String>
 where T: Capability<'a> + AsRef<[u8]>
 {
