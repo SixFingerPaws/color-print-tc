@@ -1,2 +1,5 @@
 [workspace]
-members = [ "color_print", "sandbox_bin" ]
+members = [
+    "color_print_proc_macro",
+    "sandbox_bin",
+]
