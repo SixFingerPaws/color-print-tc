@@ -3,5 +3,5 @@ use color_print::{
 };
 
 pub fn main() {
-    cprintln!("<red>hi");
+    cprintln!("<blue, bold>bleu<clear> bye");
 }

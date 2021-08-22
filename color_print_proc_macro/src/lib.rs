@@ -103,11 +103,13 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 format_args.push(arg.to_token_stream());
                 current_placeholder_idx += 1;
             },
-            Node::Ansi(color_code) => {
-                // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
-                final_format_string.push_str("{}");
-                let token_stream = token_stream_from_color_code(color_code);
-                format_args.push(token_stream);
+            Node::Ansi(color_codes) => {
+                for color_code in color_codes.split(',').map(|s| s.trim()) {
+                    // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
+                    final_format_string.push_str("{}");
+                    let token_stream = token_stream_from_color_code(color_code);
+                    format_args.push(token_stream);
+                }
             }
         }
     }
