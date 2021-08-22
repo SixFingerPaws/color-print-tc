@@ -1,4 +1,4 @@
-//! Provides three macros:
+//! This library provides three macros:
 //!
 //!  - `cformat!(...)`
 //!  - `cprint!(...)`

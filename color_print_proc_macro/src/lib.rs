@@ -106,9 +106,7 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
             Node::Ansi(color_code) => {
                 // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
                 final_format_string.push_str("{}");
-                let constant_name = color_code_to_constant_name(color_code);
-                let constant_ident = Ident::new(&constant_name, Span::call_site());
-                let token_stream = quote! { *color_print::all_ansi_constants::#constant_ident }.into();
+                let token_stream = token_stream_from_color_code(color_code);
                 format_args.push(token_stream);
             }
         }
@@ -126,13 +124,16 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual
-/// kind of nodes that can be found in a `format!()`-like macro; e.g., the format string
-/// `"Hello, {:?}, happy day"` will have 3 nodes: `Text("Hello, ")`, `Placeholder("{:?}")` and
-/// `Text(", happy day")`.
+/// kind of nodes that can be found in `format!()`-like macros.
+///
+/// E.g., the format string `"Hello, {:?}, happy day"` will have 3 nodes:
+///  - `Text("Hello, ")`,
+///  - `Placeholder("{:?}")`,
+///  - `Text(", happy day")`.
 ///
 /// The third kind of node: `Ansi(&str)`, represents a color code to apply.
 ///
-/// E.g., `"This is a <blue>{}<clear> idea"` will have 7 nodes:
+/// E.g., the format string `"This is a <blue>{}<clear> idea"` will have 7 nodes:
 ///  - `Text("This is a ")`
 ///  - `Ansi("blue")`
 ///  - `Text("")`
@@ -216,7 +217,7 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
     }
 }
 
-/// Transform a single color code like `"red"`, `"bold"` to a constant name.
+/// Transforms a single color code like `"red"`, `"bold"` to a constant name.
 fn color_code_to_constant_name(color_code: &str) -> String {
     color_code.chars()
         .map(|c| match c {
@@ -225,6 +226,16 @@ fn color_code_to_constant_name(color_code: &str) -> String {
             _ => c,
         })
         .collect()
+}
+
+/// Transforms a "color/style code" like `"red"` or `"bold"` into a token stream, being a Rust path
+/// to the wanted lazy constant. The given lazy constant will give the right string sequence,
+/// considering `terminfo`, to set the given color/style.
+fn token_stream_from_color_code(color_code: &str) -> TokenStream2 {
+    let constant_name = color_code_to_constant_name(color_code);
+    let constant_ident = Ident::new(&constant_name, Span::call_site());
+    let quoted = quote! { *color_print::all_ansi_constants::#constant_ident };
+    quoted.into()
 }
 
 #[cfg(test)]
