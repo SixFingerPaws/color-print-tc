@@ -10,7 +10,11 @@
 extern crate proc_macro;
 
 use proc_macro::TokenStream;
-use proc_macro2::{TokenStream as TokenStream2};
+use proc_macro2::{
+    TokenStream as TokenStream2,
+    Ident,
+    Span,
+};
 use quote::{
     quote,
     ToTokens,
@@ -85,6 +89,9 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // The return value; the first element will be replaced at the end by the final format string:
     let mut format_args = vec![TokenStream2::new()];
 
+    let mut current_color_idx = 0;
+    let mut color_format_args: Vec<TokenStream2> = vec![];
+
     // Take each parsed node and fill the two variables `final_format_string` and `format_args`
     // with the resulting data:
     for node in format_nodes {
@@ -105,9 +112,15 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 for color_code in color_codes.split(',') {
                     let color_code = ColorCode::from(color_code);
                     // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
-                    final_format_string.push_str("{}");
-                    let token_stream = color_code.into();
-                    format_args.push(token_stream);
+                    let varname = format!("__color_print__color_{}", current_color_idx);
+                    final_format_string.push_str(&format!("{{{}}}", varname));
+                    current_color_idx += 1;
+                    let constant: TokenStream2 = color_code.into();
+                    let varname_ident = Ident::new(&varname, Span::call_site());
+                    let token_stream = quote! {
+                        #varname_ident = #constant
+                    }.into();
+                    color_format_args.push(token_stream);
                 }
             }
         }
@@ -120,6 +133,8 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 
     // Set the final, modified format string as the first argument:
     format_args[0] = quote! { #final_format_string }.into();
+    // Add the color named arguments:
+    format_args.extend(color_format_args.into_iter());
 
     format_args
 }
@@ -153,6 +168,7 @@ enum Node<'a> {
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
 /// codes like `"<red>"`, `"<blue,bold>"`.
+/// TODO: handle escape sequences: "{{", "<<" and ">>".
 fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
     /// Representation of the parsing context. Each variant's argument is the start offset of the
     /// given parse context.
@@ -216,17 +232,5 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
         Context::Color(_) => {
             Err("Format string: unclosed color tag".to_owned())
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_color_code_to_constant_name() {
-        assert_eq!(color_code_to_constant_name("abc"), "ABC");
-        assert_eq!(color_code_to_constant_name("abc-def"), "ABC_DEF");
-        assert_eq!(color_code_to_constant_name("abc_def"), "ABC_DEF");
     }
 }

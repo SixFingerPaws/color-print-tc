@@ -51,3 +51,15 @@ impl<'a> From<ColorCode<'a>> for TokenStream2 {
         quoted.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_color_code_to_constant_name() {
+        assert_eq!(ColorCode("abc").to_constant_name(), "ABC");
+        assert_eq!(ColorCode("abc-def").to_constant_name(), "ABC_DEF");
+        assert_eq!(ColorCode("abc_def").to_constant_name(), "ABC_DEF");
+    }
+}
