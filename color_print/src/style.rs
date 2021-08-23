@@ -20,6 +20,8 @@ lazy_static! {
     pub static ref REVERSE: String = style::<cap::EnterReverseMode>();
     pub static ref UNDERLINE: String = style::<cap::EnterUnderlineMode>();
     pub static ref DIM: String = style::<cap::EnterDimMode>();
+    pub static ref NO_ITALICS: String = style::<cap::ExitItalicsMode>();
+    pub static ref NO_UNDERLINE: String = style::<cap::ExitUnderlineMode>();
 }
 
 /// Gets the ANSI code which sets the given style `T`.

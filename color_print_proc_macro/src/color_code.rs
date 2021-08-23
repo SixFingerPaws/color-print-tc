@@ -16,13 +16,60 @@ pub struct ColorCode<'a>(&'a str);
 impl<'a> ColorCode<'a> {
     /// Transforms a single color code like `"red"`, `"bold"` to a constant name.
     pub fn to_constant_name(&self) -> String {
-        self.0.chars()
-            .map(|c| match c {
-                'a'..='z' => c.to_ascii_uppercase(),
-                '-' => '_',
-                _ => c,
-            })
-        .collect()
+        match self.0 {
+            "/" | "-" => "CLEAR",
+            "s" => "BOLD",
+            "u" => "UNDERLINE",
+            "i" => "ITALICS",
+            "/u" => "NO_UNDERLINE",
+            "/i" => "NO_ITALICS",
+
+            "k" => "BLACK",
+            "r" => "RED",
+            "g" => "GREEN",
+            "y" => "YELLOW",
+            "b" => "BLUE",
+            "m" => "MAGENTA",
+            "c" => "CYAN",
+            "w" => "WHITE",
+
+            "k*" => "BRIGHT_BLACK",
+            "r*" => "BRIGHT_RED",
+            "g*" => "BRIGHT_GREEN",
+            "y*" => "BRIGHT_YELLOW",
+            "b*" => "BRIGHT_BLUE",
+            "m*" => "BRIGHT_MAGENTA",
+            "c*" => "BRIGHT_CYAN",
+            "w*" => "BRIGHT_WHITE",
+
+            "K" => "BG_BLACK",
+            "R" => "BG_RED",
+            "G" => "BG_GREEN",
+            "Y" => "BG_YELLOW",
+            "B" => "BG_BLUE",
+            "M" => "BG_MAGENTA",
+            "C" => "BG_CYAN",
+            "W" => "BG_WHITE",
+
+            "K*" => "BG_BRIGHT_BLACK",
+            "R*" => "BG_BRIGHT_RED",
+            "G*" => "BG_BRIGHT_GREEN",
+            "Y*" => "BG_BRIGHT_YELLOW",
+            "B*" => "BG_BRIGHT_BLUE",
+            "M*" => "BG_BRIGHT_MAGENTA",
+            "C*" => "BG_BRIGHT_CYAN",
+            "W*" => "BG_BRIGHT_WHITE",
+
+            _ => {
+                return self.0.chars()
+                    .map(|c| match c {
+                        'a'..='z' => c.to_ascii_uppercase(),
+                        '-' => '_',
+                        _ => c,
+                    })
+                    .collect()
+            }
+        }.to_string()
     }
 }
 
