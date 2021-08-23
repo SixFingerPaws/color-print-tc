@@ -29,8 +29,10 @@ use syn::{
 };
 
 mod color_code;
+mod format_arg;
 
 use color_code::ColorCode;
+use format_arg::FormatArg;
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
 #[proc_macro]
@@ -53,14 +55,13 @@ pub fn cprintln(input: TokenStream) -> TokenStream {
     (quote! { println!(#(#format_args),*) }).into()
 }
 
-/// TODO: named placeholders
 fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // Parse the arguments:
-    let parser = Punctuated::<Expr, Token![,]>::parse_terminated;
+    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     let args = parser.parse(input.clone()).unwrap_or_else(|e| panic!("{}", e));
 
     // Retrieve the format string (first argument):
-    let first_arg = args.first().expect("Format string expected");
+    let first_arg = &args.first().expect("Format string expected").expr;
     let format_string = if let Expr::Lit(expr_lit) = first_arg {
         if let Lit::Str(lit_str) = &expr_lit.lit {
             Some(lit_str.value())
