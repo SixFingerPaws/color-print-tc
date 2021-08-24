@@ -3,5 +3,5 @@ use color_print::{
 };
 
 pub fn main() {
-    terminfo_cprintln!("<r*>Rouge</> <g*;u>Vert</> <b*>Bleu</>!!");
+    terminfo_cprintln!("<red!>Rouge</> <green!;underline>Vert</> <blue!>Bleu</>!!");
 }
