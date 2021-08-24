@@ -263,47 +263,53 @@ impl TryFrom<&str> for Change {
     type Error = ();
 
     fn try_from(input: &str) -> Result<Self, Self::Error> {
+        macro_rules! color {
+            ($kind:ident $intensity:ident $base_color:ident) => {
+                Ok(Change::$kind(Color::new(BaseColor::$base_color, Intensity::$intensity)))
+            };
+        }
+
         match input {
             "s" | "strong" | "bold" => Ok(Change::Bold),
             "u" | "underline" => Ok(Change::Underline),
             "i" | "italic" | "italics" => Ok(Change::Italics),
             "blink" => Ok(Change::Blink),
 
-            "k" | "black" => Ok(Change::Foreground(Color::new(BaseColor::Black, Intensity::Normal))),
-            "r" | "red" => Ok(Change::Foreground(Color::new(BaseColor::Red, Intensity::Normal))),
-            "g" | "green" => Ok(Change::Foreground(Color::new(BaseColor::Green, Intensity::Normal))),
-            "y" | "yellow" => Ok(Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Normal))),
-            "b" | "blue" => Ok(Change::Foreground(Color::new(BaseColor::Blue, Intensity::Normal))),
-            "m" | "magenta" => Ok(Change::Foreground(Color::new(BaseColor::Magenta, Intensity::Normal))),
-            "c" | "cyan" => Ok(Change::Foreground(Color::new(BaseColor::Cyan, Intensity::Normal))),
-            "w" | "white" => Ok(Change::Foreground(Color::new(BaseColor::White, Intensity::Normal))),
+            "k" | "black"   => color!(Foreground Normal Black),
+            "r" | "red"     => color!(Foreground Normal Red),
+            "g" | "green"   => color!(Foreground Normal Green),
+            "y" | "yellow"  => color!(Foreground Normal Yellow),
+            "b" | "blue"    => color!(Foreground Normal Blue),
+            "m" | "magenta" => color!(Foreground Normal Magenta),
+            "c" | "cyan"    => color!(Foreground Normal Cyan),
+            "w" | "white"   => color!(Foreground Normal White),
 
-            "k!" | "black!" | "bright-black" => Ok(Change::Foreground(Color::new(BaseColor::Black, Intensity::Bright))),
-            "r!" | "red!" | "bright-red" => Ok(Change::Foreground(Color::new(BaseColor::Red, Intensity::Bright))),
-            "g!" | "green!" | "bright-green" => Ok(Change::Foreground(Color::new(BaseColor::Green, Intensity::Bright))),
-            "y!" | "yellow!" | "bright-yellow" => Ok(Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Bright))),
-            "b!" | "blue!" | "bright-blue" => Ok(Change::Foreground(Color::new(BaseColor::Blue, Intensity::Bright))),
-            "m!" | "magenta!" | "bright-magenta" => Ok(Change::Foreground(Color::new(BaseColor::Magenta, Intensity::Bright))),
-            "c!" | "cyan!" | "bright-cyan" => Ok(Change::Foreground(Color::new(BaseColor::Cyan, Intensity::Bright))),
-            "w!" | "white!" | "bright-white" => Ok(Change::Foreground(Color::new(BaseColor::White, Intensity::Bright))),
+            "k!" | "black!" | "bright-black"     => color!(Foreground Bright Black),
+            "r!" | "red!" | "bright-red"         => color!(Foreground Bright Red),
+            "g!" | "green!" | "bright-green"     => color!(Foreground Bright Green),
+            "y!" | "yellow!" | "bright-yellow"   => color!(Foreground Bright Yellow),
+            "b!" | "blue!" | "bright-blue"       => color!(Foreground Bright Blue),
+            "m!" | "magenta!" | "bright-magenta" => color!(Foreground Bright Magenta),
+            "c!" | "cyan!" | "bright-cyan"       => color!(Foreground Bright Cyan),
+            "w!" | "white!" | "bright-white"     => color!(Foreground Bright White),
 
-            "K" | "bg-black" => Ok(Change::Background(Color::new(BaseColor::Black, Intensity::Normal))),
-            "R" | "bg-red" => Ok(Change::Background(Color::new(BaseColor::Red, Intensity::Normal))),
-            "G" | "bg-green" => Ok(Change::Background(Color::new(BaseColor::Green, Intensity::Normal))),
-            "Y" | "bg-yellow" => Ok(Change::Background(Color::new(BaseColor::Yellow, Intensity::Normal))),
-            "B" | "bg-blue" => Ok(Change::Background(Color::new(BaseColor::Blue, Intensity::Normal))),
-            "M" | "bg-magenta" => Ok(Change::Background(Color::new(BaseColor::Magenta, Intensity::Normal))),
-            "C" | "bg-cyan" => Ok(Change::Background(Color::new(BaseColor::Cyan, Intensity::Normal))),
-            "W" | "bg-white" => Ok(Change::Background(Color::new(BaseColor::White, Intensity::Normal))),
+            "K" | "bg-black"   => color!(Background Normal Black),
+            "R" | "bg-red"     => color!(Background Normal Red),
+            "G" | "bg-green"   => color!(Background Normal Green),
+            "Y" | "bg-yellow"  => color!(Background Normal Yellow),
+            "B" | "bg-blue"    => color!(Background Normal Blue),
+            "M" | "bg-magenta" => color!(Background Normal Magenta),
+            "C" | "bg-cyan"    => color!(Background Normal Cyan),
+            "W" | "bg-white"   => color!(Background Normal White),
 
-            "K!" | "bg-black!" | "bg-bright-black" => Ok(Change::Background(Color::new(BaseColor::Black, Intensity::Bright))),
-            "R!" | "bg-red!" | "bg-bright-red" => Ok(Change::Background(Color::new(BaseColor::Red, Intensity::Bright))),
-            "G!" | "bg-green!" | "bg-bright-green" => Ok(Change::Background(Color::new(BaseColor::Green, Intensity::Bright))),
-            "Y!" | "bg-yellow!" | "bg-bright-yellow" => Ok(Change::Background(Color::new(BaseColor::Yellow, Intensity::Bright))),
-            "B!" | "bg-blue!" | "bg-bright-blue" => Ok(Change::Background(Color::new(BaseColor::Blue, Intensity::Bright))),
-            "M!" | "bg-magenta!" | "bg-bright-magenta" => Ok(Change::Background(Color::new(BaseColor::Magenta, Intensity::Bright))),
-            "C!" | "bg-cyan!" | "bg-bright-cyan" => Ok(Change::Background(Color::new(BaseColor::Cyan, Intensity::Bright))),
-            "W!" | "bg-white!" | "bg-bright-white" => Ok(Change::Background(Color::new(BaseColor::White, Intensity::Bright))),
+            "K!" | "bg-black!" | "bg-bright-black"     => color!(Background Bright Black),
+            "R!" | "bg-red!" | "bg-bright-red"         => color!(Background Bright Red),
+            "G!" | "bg-green!" | "bg-bright-green"     => color!(Background Bright Green),
+            "Y!" | "bg-yellow!" | "bg-bright-yellow"   => color!(Background Bright Yellow),
+            "B!" | "bg-blue!" | "bg-bright-blue"       => color!(Background Bright Blue),
+            "M!" | "bg-magenta!" | "bg-bright-magenta" => color!(Background Bright Magenta),
+            "C!" | "bg-cyan!" | "bg-bright-cyan"       => color!(Background Bright Cyan),
+            "W!" | "bg-white!" | "bg-bright-white"     => color!(Background Bright White),
 
             _ => Err(()),
         }
