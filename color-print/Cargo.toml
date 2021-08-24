@@ -1,16 +1,16 @@
 [package]
-name = "color_print"
+name = "color-print"
 version = "0.1.0"
 edition = "2018"
 
 [features]
 terminfo = [
-    "color_print_proc_macro/terminfo",
+    "color-print-proc-macro/terminfo",
     "lazy_static",
     "terminfo_crate",
 ]
 
 [dependencies]
-color_print_proc_macro = { path = "../color_print_proc_macro" }
+color-print-proc-macro = { path = "../color-print-proc-macro" }
 lazy_static = { version = "1.4.0", optional = true }
 terminfo_crate = { version = "0.7.3", optional = true, package = "terminfo" }

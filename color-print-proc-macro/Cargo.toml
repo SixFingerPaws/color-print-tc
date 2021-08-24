@@ -1,5 +1,5 @@
 [package]
-name = "color_print_proc_macro"
+name = "color-print-proc-macro"
 version = "0.1.0"
 edition = "2018"
 
