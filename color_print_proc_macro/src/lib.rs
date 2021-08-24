@@ -62,6 +62,27 @@ pub fn terminfo_cprintln(input: TokenStream) -> TokenStream {
     (quote! { println!(#(#format_args),*) }).into()
 }
 
+/// The same as `format!()`, but parses color tags (like `<red>`).
+#[proc_macro]
+pub fn ansi_cformat(input: TokenStream) -> TokenStream {
+    let format_args = ansi_get_format_args(input);
+    (quote! { format!(#(#format_args),*) }).into()
+}
+
+/// The same as `print!()`, but parses color tags (like `<red>`).
+#[proc_macro]
+pub fn ansi_cprint(input: TokenStream) -> TokenStream {
+    let format_args = ansi_get_format_args(input);
+    (quote! { print!(#(#format_args),*) }).into()
+}
+
+/// The same as `println!()`, but parses color tags (like `<red>`).
+#[proc_macro]
+pub fn ansi_cprintln(input: TokenStream) -> TokenStream {
+    let format_args = ansi_get_format_args(input);
+    (quote! { println!(#(#format_args),*) }).into()
+}
+
 fn constant_to_token_stream(constant: &str) -> TokenStream2 {
     let constant_ident = Ident::new(constant, Span::call_site());
     (quote! { *color_print::#constant_ident }).into()
@@ -124,7 +145,7 @@ fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
             },
             Node::ColorTag(tag) => {
                 let constants = color_context.terminfo_apply_tag(tag)
-                    .unwrap_or_else(|e| panic!("{}", e.to_str()))
+                    .unwrap_or_else(|e| panic!("{}", e))
                     .iter()
                     .map(|s| constant_to_token_stream(s))
                     .collect::<Vec<_>>();
@@ -154,6 +175,59 @@ fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     format_args.extend(color_format_args.into_iter());
 
     format_args
+}
+
+fn ansi_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+    // Parse the arguments:
+    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
+    let args = parser.parse(input.clone())
+        .unwrap_or_else(|e| panic!("{}", e));
+
+    // Retrieve the format string (first argument):
+    let first_arg = &args.first().expect("Format string expected").expr;
+    let format_string = if let Expr::Lit(expr_lit) = first_arg {
+        if let Lit::Str(lit_str) = &expr_lit.lit {
+            Some(lit_str.value())
+        } else {
+            None
+        }
+    } else {
+        None
+    }.expect("Format string must be a string literal");
+
+    // Split the format string into a list of nodes; each node is either a string literal (text), a
+    // placeholder for a `format!()` related macro, or a color code:
+    let format_nodes = parse_format_string(&format_string)
+        .unwrap_or_else(|e| panic!("{}", e));
+
+    // The final, modified format string which will be given to a `format!()` related macro:
+    let mut final_format_string = String::new();
+
+    let mut color_context = Context::new();
+
+    for node in format_nodes {
+        match node {
+            Node::Text(s) | Node::Placeholder(s) => {
+                // Simple string concatenation:
+                final_format_string.push_str(s);
+            },
+            Node::ColorTag(tag) => {
+                let ansi_string = color_context.ansi_apply_tag(tag)
+                    .unwrap_or_else(|e| panic!("{}", e));
+                final_format_string.push_str(&ansi_string);
+            }
+        }
+    }
+
+    let mut args = args.iter()
+        .map(|arg| arg.to_token_stream());
+    args.next();
+
+    let final_format_string = quote! { #final_format_string }.into();
+    let final_args = std::iter::once(final_format_string).chain(args);
+
+    final_args
+        .collect::<Vec<_>>()
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual

@@ -1,7 +1,8 @@
 use color_print::{
-    terminfo_cprintln,
+    ansi_cprintln,
 };
 
 pub fn main() {
-    terminfo_cprintln!("<red!>Rouge</> <green!;underline>Vert</> <blue!>Bleu</>!!");
+    // ansi_cprintln!("<red>Rouge</> <green;underline>Vert</> <blue>Bleu</>!!");
+    ansi_cprintln!("<red>Ro<s>uge <u>sous</> ro</s>uge</>!!");
 }

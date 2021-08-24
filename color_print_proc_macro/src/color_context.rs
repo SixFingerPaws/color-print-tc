@@ -1,4 +1,5 @@
 use std::convert::TryFrom;
+use std::fmt;
 
 #[derive(Debug, PartialEq, Default)]
 pub struct Context<'a> ( Vec<ColorTag<'a>> );
@@ -9,21 +10,13 @@ impl<'a> Context<'a> {
     }
 
     pub fn terminfo_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<Vec<String>, ApplyTagError> {
-        let old_state = self.state();
-
-        if tag.is_close {
-            let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
-            if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
-                return Err(ApplyTagError::MismatchCloseTag);
-            }
-            self.0.pop().unwrap();
-        } else {
-            self.0.push(tag);
-        }
-
-        let new_state = self.state();
-        let state_diff = StateDiff::from_diff(&old_state, &new_state);
+        let state_diff = self.apply_tag_and_get_diff(tag)?;
         Ok(state_diff.terminfo_token_streams())
+    }
+
+    pub fn ansi_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<String, ApplyTagError> {
+        let state_diff = self.apply_tag_and_get_diff(tag)?;
+        Ok(state_diff.ansi_string())
     }
 
     pub fn state(&self) -> State {
@@ -42,6 +35,23 @@ impl<'a> Context<'a> {
         }
         state
     }
+
+    fn apply_tag_and_get_diff(&mut self, tag: ColorTag<'a>) -> Result<StateDiff, ApplyTagError> {
+        let old_state = self.state();
+
+        if tag.is_close {
+            let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
+            if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
+                return Err(ApplyTagError::MismatchCloseTag);
+            }
+            self.0.pop().unwrap();
+        } else {
+            self.0.push(tag);
+        }
+
+        let new_state = self.state();
+        Ok(StateDiff::from_diff(&old_state, &new_state))
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -50,12 +60,12 @@ pub enum ApplyTagError {
     MismatchCloseTag,
 }
 
-impl ApplyTagError {
-    pub fn to_str(&self) -> &'static str {
-        match self {
+impl fmt::Display for ApplyTagError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}", match self {
             Self::NoTagToClose => "No tag to close",
             Self::MismatchCloseTag => "Mismatch close tag",
-        }
+        })
     }
 }
 
@@ -159,6 +169,62 @@ impl StateDiff {
         }
 
         constants
+    }
+
+    pub fn ansi_string(&self) -> String {
+        use crate::ansi::*;
+
+        let mut output = String::new();
+
+        macro_rules! push_code {
+            ($($codes:expr),*) => { output.push_str(&generate_ansi_code(&[$($codes),*])) };
+        }
+
+        if let Action::Change(ext_color) = self.foreground {
+            match ext_color {
+                ExtColor::Normal => push_code!(DEFAULT_FOREGROUND),
+                ExtColor::Color(color) => match color.intensity {
+                    Intensity::Normal => push_code!(SET_FOREGROUND_BASE + color.base.index()),
+                    Intensity::Bright => push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base.index()),
+                },
+            }
+        }
+
+        if let Action::Change(ext_color) = self.background {
+            match ext_color {
+                ExtColor::Normal => push_code!(DEFAULT_BACKGROUND),
+                ExtColor::Color(color) => match color.intensity {
+                    Intensity::Normal => push_code!(SET_BACKGROUND_BASE + color.base.index()),
+                    Intensity::Bright => push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base.index()),
+                },
+            }
+        }
+
+        match self.bold {
+            Action::Change(true) => push_code!(BOLD),
+            Action::Change(false) => push_code!(NO_BOLD),
+            _ => (),
+        }
+
+        match self.underline {
+            Action::Change(true) => push_code!(UNDERLINE),
+            Action::Change(false) => push_code!(NO_UNDERLINE),
+            _ => (),
+        }
+
+        match self.italics {
+            Action::Change(true) => push_code!(ITALIC),
+            Action::Change(false) => push_code!(NO_ITALIC),
+            _ => (),
+        }
+
+        match self.blink {
+            Action::Change(true) => push_code!(BLINK),
+            Action::Change(false) => push_code!(NO_BLINK),
+            _ => (),
+        }
+
+        output
     }
 }
 
@@ -375,6 +441,19 @@ pub enum BaseColor {
 }
 
 impl BaseColor {
+    pub fn index(&self) -> u8 {
+        match self {
+            Self::Black => 0,
+            Self::Red => 1,
+            Self::Green => 2,
+            Self::Yellow => 3,
+            Self::Blue => 4,
+            Self::Magenta => 5,
+            Self::Cyan => 6,
+            Self::White => 7,
+        }
+    }
+
     pub fn uppercase_str(&self) -> &'static str {
         match self {
             Self::Black => "BLACK",

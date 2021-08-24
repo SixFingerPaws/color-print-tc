@@ -53,6 +53,9 @@ pub use color_print_proc_macro::{
     terminfo_cformat,
     terminfo_cprint,
     terminfo_cprintln,
+    ansi_cformat,
+    ansi_cprint,
+    ansi_cprintln,
 };
 
 use lazy_static::lazy_static;

@@ -68,9 +68,9 @@ mod tests {
             change_set: ChangeSet::from(&[Change::Bold][..]),
         });
 
-        let tag = one_color_tag("<s;y*>...").unwrap().1;
+        let tag = one_color_tag("<s;y!>...").unwrap().1;
         assert_eq!(tag, ColorTag {
-            source: "<s;y*>",
+            source: "<s;y!>",
             is_close: false,
             change_set: ChangeSet::from(&[
                 Change::Bold,
