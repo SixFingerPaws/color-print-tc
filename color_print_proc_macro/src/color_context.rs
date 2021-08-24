@@ -13,7 +13,7 @@ impl<'a> Context<'a> {
 
         if tag.is_close {
             let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
-            if last_tag.change_set != tag.change_set {
+            if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
                 return Err(ApplyTagError::MismatchCloseTag);
             }
             self.0.pop().unwrap();
@@ -217,6 +217,19 @@ pub struct ChangeSet {
     pub underline: bool,
     pub italics: bool,
     pub blink: bool,
+}
+
+impl ChangeSet {
+    pub fn is_void(&self) -> bool {
+        and!(
+            self.foreground.is_none(),
+            self.background.is_none(),
+            !self.bold,
+            !self.underline,
+            !self.italics,
+            !self.blink,
+        )
+    }
 }
 
 impl From<&[Change]> for ChangeSet {

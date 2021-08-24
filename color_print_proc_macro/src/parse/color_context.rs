@@ -15,7 +15,7 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
                 tag("<"),
                 pair(
                     opt(tag("/")),
-                    separated_list1(
+                    separated_list0(
                         tag(";"),
                         one_change
                     )
