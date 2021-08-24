@@ -28,34 +28,46 @@ use syn::{
     Lit,
 };
 
-mod color_code;
+#[macro_use] mod util;
+mod ansi;
+mod color_context;
+mod parse;
 mod format_arg;
 
-use color_code::ColorCode;
 use format_arg::FormatArg;
+use color_context::{
+    Context,
+    Tag,
+};
+use parse::color_context::one_tag;
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
 #[proc_macro]
-pub fn cformat(input: TokenStream) -> TokenStream {
-    let format_args = get_format_args(input);
+pub fn terminfo_cformat(input: TokenStream) -> TokenStream {
+    let format_args = terminfo_get_format_args(input);
     (quote! { format!(#(#format_args),*) }).into()
 }
 
 /// The same as `print!()`, but parses color tags (like `<red>`).
 #[proc_macro]
-pub fn cprint(input: TokenStream) -> TokenStream {
-    let format_args = get_format_args(input);
+pub fn terminfo_cprint(input: TokenStream) -> TokenStream {
+    let format_args = terminfo_get_format_args(input);
     (quote! { print!(#(#format_args),*) }).into()
 }
 
 /// The same as `println!()`, but parses color tags (like `<red>`).
 #[proc_macro]
-pub fn cprintln(input: TokenStream) -> TokenStream {
-    let format_args = get_format_args(input);
+pub fn terminfo_cprintln(input: TokenStream) -> TokenStream {
+    let format_args = terminfo_get_format_args(input);
     (quote! { println!(#(#format_args),*) }).into()
 }
 
-fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+fn constant_to_token_stream(constant: &str) -> TokenStream2 {
+    let constant_ident = Ident::new(constant, Span::call_site());
+    (quote! { *color_print::#constant_ident }).into()
+}
+
+fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     let args = parser.parse(input.clone()).unwrap_or_else(|e| panic!("{}", e));
@@ -92,6 +104,7 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 
     let mut current_color_idx = 0;
     let mut color_format_args: Vec<TokenStream2> = vec![];
+    let mut color_context = Context::new();
 
     // Take each parsed node and fill the two variables `final_format_string` and `format_args`
     // with the resulting data:
@@ -109,14 +122,17 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 format_args.push(arg.to_token_stream());
                 current_placeholder_idx += 1;
             },
-            Node::Color(color_codes) => {
-                for color_code in color_codes.split(',') {
-                    let color_code = ColorCode::from(color_code);
+            Node::ColorTag(tag) => {
+                let constants = color_context.terminfo_apply_tag(tag)
+                    .unwrap_or_else(|e| panic!("{}", e.to_str()))
+                    .iter()
+                    .map(|s| constant_to_token_stream(s))
+                    .collect::<Vec<_>>();
+                for constant in constants {
                     // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
                     let varname = format!("__color_print__color_{}", current_color_idx);
                     final_format_string.push_str(&format!("{{{}}}", varname));
                     current_color_idx += 1;
-                    let constant: TokenStream2 = color_code.into();
                     let varname_ident = Ident::new(&varname, Span::call_site());
                     let token_stream = quote! {
                         #varname_ident = #constant
@@ -164,7 +180,7 @@ fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 enum Node<'a> {
     Text(&'a str),
     Placeholder(&'a str),
-    Color(ColorCode<'a>),
+    ColorTag(Tag<'a>),
 }
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
@@ -221,13 +237,15 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     context = Context::Text(i + 1);
                 }
             },
-            Context::Color(color_start) => {
-                if c == '<' && i == color_start + 1 {
-                    context = Context::Text(color_start + 1);
+            Context::Color(tag_start) => {
+                if c == '<' && i == tag_start + 1 {
+                    context = Context::Text(tag_start + 1);
                 } else if c == '>' {
                     // Handle the end of a color code:
-                    let color_code = input[color_start+1..i].into();
-                    nodes.push(Node::Color(color_code));
+                    let tag_input = &input[tag_start..i+1];
+                    let tag = one_tag(tag_input)
+                        .map_err(|_| format!("Unable to parse the tag '{}'", &tag_input))?.1;
+                    nodes.push(Node::ColorTag(tag));
                     context = Context::Text(i + 1);
                 }
             },

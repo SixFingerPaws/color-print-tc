@@ -1,7 +1,7 @@
 use color_print::{
-    cprintln,
+    terminfo_cprintln,
 };
 
 pub fn main() {
-    cprintln!("Hello <red>{}</> {a}", 24, a = 12);
+    terminfo_cprintln!("<r*>Rouge</r*> <g*;u>Vert</g*;u> <b*>Bleu</b*>!!");
 }

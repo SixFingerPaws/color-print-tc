@@ -1,0 +1,92 @@
+use std::convert::TryInto;
+
+use super::nom_prelude::complete::*;
+use crate::color_context::{
+    Tag,
+    Change,
+    ChangeSet,
+};
+
+pub fn one_tag<'a>(input: &'a str) -> IResult<&'a str, Tag> {
+    // TODO: handle whitespace
+    map(
+        consumed(
+            delimited(
+                tag("<"),
+                pair(
+                    opt(tag("/")),
+                    separated_list1(
+                        tag(";"),
+                        one_change
+                    )
+                ),
+                tag(">"),
+            )
+        ),
+        |(source, (close_opt, changes))| Tag {
+            source,
+            is_close: close_opt.is_some(),
+            change_set: ChangeSet::from(changes.as_ref()),
+        }
+    )
+    (input)
+}
+
+pub fn one_change<'a>(input: &'a str) -> IResult<&'a str, Change> {
+    map_res(
+        recognize(
+            many1(none_of(";>"))
+        ),
+        |s: &'a str| s.trim().try_into()
+    )
+    (input)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::color_context::{
+        Color,
+        BaseColor,
+        Intensity,
+    };
+
+    #[test]
+    fn parse_change() {
+        let change = one_change("b").unwrap().1;
+        assert_eq!(change, Change::Foreground(Color::new(BaseColor::Blue, Intensity::Normal)));
+        let change = one_change("s").unwrap().1;
+        assert_eq!(change, Change::Bold);
+    }
+
+    #[test]
+    fn parse_tag() {
+        let tag = one_tag("<s>").unwrap().1;
+        assert_eq!(tag, Tag {
+            source: "<s>",
+            is_close: false,
+            change_set: ChangeSet::from(&[Change::Bold][..]),
+        });
+
+        let tag = one_tag("<s;y*>...").unwrap().1;
+        assert_eq!(tag, Tag {
+            source: "<s;y*>",
+            is_close: false,
+            change_set: ChangeSet::from(&[
+                Change::Bold,
+                Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Bright)),
+            ][..]),
+        });
+
+        let tag = one_tag("</u;y;k;B>...").unwrap().1;
+        assert_eq!(tag, Tag {
+            source: "</u;y;k;B>",
+            is_close: true,
+            change_set: ChangeSet::from(&[
+                Change::Underline,
+                Change::Foreground(Color::new(BaseColor::Black, Intensity::Normal)),
+                Change::Background(Color::new(BaseColor::Blue, Intensity::Normal)),
+            ][..]),
+        });
+    }
+}

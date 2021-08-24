@@ -50,9 +50,9 @@
 //! - `<bg-bright-white>`
 
 pub use color_print_proc_macro::{
-    cformat,
-    cprint,
-    cprintln,
+    terminfo_cformat,
+    terminfo_cprint,
+    terminfo_cprintln,
 };
 
 use lazy_static::lazy_static;
