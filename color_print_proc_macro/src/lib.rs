@@ -12,6 +12,9 @@ extern crate proc_macro;
 use proc_macro::TokenStream;
 use proc_macro2::{
     TokenStream as TokenStream2,
+};
+#[cfg(feature = "terminfo")]
+use proc_macro2::{
     Ident,
     Span,
 };
@@ -42,6 +45,7 @@ use color_context::{
 use parse::color_context::one_color_tag;
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
+#[cfg(feature = "terminfo")]
 #[proc_macro]
 pub fn terminfo_cformat(input: TokenStream) -> TokenStream {
     let format_args = terminfo_get_format_args(input);
@@ -49,6 +53,7 @@ pub fn terminfo_cformat(input: TokenStream) -> TokenStream {
 }
 
 /// The same as `print!()`, but parses color tags (like `<red>`).
+#[cfg(feature = "terminfo")]
 #[proc_macro]
 pub fn terminfo_cprint(input: TokenStream) -> TokenStream {
     let format_args = terminfo_get_format_args(input);
@@ -56,6 +61,7 @@ pub fn terminfo_cprint(input: TokenStream) -> TokenStream {
 }
 
 /// The same as `println!()`, but parses color tags (like `<red>`).
+#[cfg(feature = "terminfo")]
 #[proc_macro]
 pub fn terminfo_cprintln(input: TokenStream) -> TokenStream {
     let format_args = terminfo_get_format_args(input);
@@ -63,6 +69,7 @@ pub fn terminfo_cprintln(input: TokenStream) -> TokenStream {
 }
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
+#[cfg(not(feature = "terminfo"))]
 #[proc_macro]
 pub fn ansi_cformat(input: TokenStream) -> TokenStream {
     let format_args = ansi_get_format_args(input);
@@ -70,6 +77,7 @@ pub fn ansi_cformat(input: TokenStream) -> TokenStream {
 }
 
 /// The same as `print!()`, but parses color tags (like `<red>`).
+#[cfg(not(feature = "terminfo"))]
 #[proc_macro]
 pub fn ansi_cprint(input: TokenStream) -> TokenStream {
     let format_args = ansi_get_format_args(input);
@@ -77,17 +85,20 @@ pub fn ansi_cprint(input: TokenStream) -> TokenStream {
 }
 
 /// The same as `println!()`, but parses color tags (like `<red>`).
+#[cfg(not(feature = "terminfo"))]
 #[proc_macro]
 pub fn ansi_cprintln(input: TokenStream) -> TokenStream {
     let format_args = ansi_get_format_args(input);
     (quote! { println!(#(#format_args),*) }).into()
 }
 
+#[cfg(feature = "terminfo")]
 fn constant_to_token_stream(constant: &str) -> TokenStream2 {
     let constant_ident = Ident::new(constant, Span::call_site());
     (quote! { *color_print::#constant_ident }).into()
 }
 
+#[cfg(feature = "terminfo")]
 fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
@@ -177,6 +188,7 @@ fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     format_args
 }
 
+#[cfg(not(feature = "terminfo"))]
 fn ansi_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;

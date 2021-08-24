@@ -3,7 +3,7 @@
 //! Terminfo is used internally to guess the right codes.
 
 use lazy_static::lazy_static;
-use terminfo::{
+use terminfo_crate::{
     expand,
     capability as cap,
     Capability,

@@ -9,11 +9,13 @@ impl<'a> Context<'a> {
         Self::default()
     }
 
+    #[cfg(feature = "terminfo")]
     pub fn terminfo_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<Vec<String>, ApplyTagError> {
         let state_diff = self.apply_tag_and_get_diff(tag)?;
         Ok(state_diff.terminfo_token_streams())
     }
 
+    #[cfg(not(feature = "terminfo"))]
     pub fn ansi_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<String, ApplyTagError> {
         let state_diff = self.apply_tag_and_get_diff(tag)?;
         Ok(state_diff.ansi_string())
@@ -101,6 +103,7 @@ impl StateDiff {
         }
     }
 
+    #[cfg(feature = "terminfo")]
     pub fn terminfo_token_streams(&self) -> Vec<String> {
         let mut constants = vec![];
 
@@ -171,6 +174,7 @@ impl StateDiff {
         constants
     }
 
+    #[cfg(not(feature = "terminfo"))]
     pub fn ansi_string(&self) -> String {
         use crate::ansi::*;
 
@@ -235,6 +239,7 @@ pub enum Action<T> {
     Change(T),
 }
 
+#[cfg(feature = "terminfo")]
 impl<T> Action<T> {
     pub fn actual_value(&self) -> Option<&T> {
         match self {
@@ -405,6 +410,7 @@ impl Color {
         Self { base, intensity }
     }
 
+    #[cfg(feature = "terminfo")]
     pub fn terminfo_constant(&self, is_foreground: bool) -> String {
         let mut constant = if is_foreground {
             String::new()
@@ -441,6 +447,7 @@ pub enum BaseColor {
 }
 
 impl BaseColor {
+    #[cfg(not(feature = "terminfo"))]
     pub fn index(&self) -> u8 {
         match self {
             Self::Black => 0,
@@ -454,6 +461,7 @@ impl BaseColor {
         }
     }
 
+    #[cfg(feature = "terminfo")]
     pub fn uppercase_str(&self) -> &'static str {
         match self {
             Self::Black => "BLACK",
@@ -470,10 +478,13 @@ impl BaseColor {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "terminfo")]
     use super::*;
+    #[cfg(feature = "terminfo")]
     use crate::parse::color_context::*;
 
     #[test]
+    #[cfg(feature = "terminfo")]
     fn terminfo_apply_tag_to_context() {
         let mut context = Context::new();
 
@@ -496,6 +507,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "terminfo")]
     fn terminfo_apply_tag_to_context_2() {
         let mut context = Context::new();
 
@@ -518,6 +530,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "terminfo")]
     fn terminfo_apply_tag_to_context_3() {
         let mut context = Context::new();
 

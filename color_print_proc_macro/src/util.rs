@@ -4,6 +4,7 @@ macro_rules! and {
     };
 }
 
+#[cfg(feature = "terminfo")]
 macro_rules! or {
     ($($expr:expr),* $(,)?) => {
         $($expr)||*

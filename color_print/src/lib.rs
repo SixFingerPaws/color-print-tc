@@ -49,17 +49,22 @@
 //! - `<bg-bright-cyan>`
 //! - `<bg-bright-white>`
 
+#[cfg(feature = "terminfo")]
 pub use color_print_proc_macro::{
-    terminfo_cformat,
-    terminfo_cprint,
-    terminfo_cprintln,
-    ansi_cformat,
-    ansi_cprint,
-    ansi_cprintln,
+    terminfo_cformat as cformat,
+    terminfo_cprint as cprint,
+    terminfo_cprintln as cprintln,
+};
+
+#[cfg(not(feature = "terminfo"))]
+pub use color_print_proc_macro::{
+    ansi_cformat as cformat,
+    ansi_cprint as cprint,
+    ansi_cprintln as cprintln,
 };
 
 use lazy_static::lazy_static;
-use terminfo::Database;
+use terminfo_crate::Database;
 
 mod color;
 mod style;
