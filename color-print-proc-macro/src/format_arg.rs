@@ -1,4 +1,4 @@
-//! An argument in a `format!()`-like macro.
+//! An argument in a `format!`-like macro.
 
 use proc_macro2::{
     TokenStream as TokenStream2,

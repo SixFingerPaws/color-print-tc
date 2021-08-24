@@ -1,11 +1,4 @@
-//! This internal library provides the following macros:
-//!
-//!  - `cformat!(...)`
-//!  - `cprint!(...)`
-//!  - `cprintln!(...)`
-//!
-//! Each of them have the same syntax as `format!()`, `print!()` and `println!()` respectively, but
-//! they accept a additional syntax: `<FOO>` where `FOO` is a color/style name.
+//! This internal library provides the procedural macros needed by the crate `color-print`.
 
 extern crate proc_macro;
 
@@ -243,7 +236,7 @@ fn ansi_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual
-/// kind of nodes that can be found in `format!()`-like macros.
+/// kind of nodes that can be found in `format!`-like macros.
 ///
 /// E.g., the format string `"Hello, {:?}, happy day"` will have 3 nodes:
 ///  - `Text("Hello, ")`,
@@ -277,7 +270,7 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
     enum Context {
         /// The char actually parsed is a textual character:
         Text(usize),
-        /// The char actually parsed is part of a `format!()`-like placeholder:
+        /// The char actually parsed is part of a `format!`-like placeholder:
         Placeholder(usize),
         /// The char actually parsed is part of a color tag, like `<red>`:
         Color(usize),
