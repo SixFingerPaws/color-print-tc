@@ -336,7 +336,7 @@ impl TryFrom<&str> for Change {
         }
 
         match input {
-            "s" | "strong" | "bold" => Ok(Change::Bold),
+            "s" | "strong" | "bold" | "em" => Ok(Change::Bold),
             "u" | "underline" => Ok(Change::Underline),
             "i" | "italic" | "italics" => Ok(Change::Italics),
             "blink" => Ok(Change::Blink),
