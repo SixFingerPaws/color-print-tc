@@ -10,7 +10,7 @@ use terminfo_crate::{
     Capability,
 };
 
-use crate::TERMINFO;
+use crate::terminfo::TERMINFO;
 
 lazy_static! {
     pub static ref CLEAR: String = style::<cap::ExitAttributeMode>();

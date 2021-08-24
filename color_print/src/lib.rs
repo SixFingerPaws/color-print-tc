@@ -9,7 +9,6 @@
 //!
 //! List of accepted color/style names:
 //!
-//! - `<clear>` (clears both all styles and all colors)
 //! - `<bold>`
 //! - `<blink>`
 //! - `<italics>`
@@ -63,15 +62,7 @@ pub use color_print_proc_macro::{
     ansi_cprintln as cprintln,
 };
 
-use lazy_static::lazy_static;
-use terminfo_crate::Database;
-
-mod color;
-mod style;
-
-pub use color::*;
-pub use style::*;
-
-lazy_static! {
-    static ref TERMINFO: Option<Database> = Database::from_env().ok();
-}
+#[cfg(feature = "terminfo")]
+mod terminfo;
+#[cfg(feature = "terminfo")]
+pub use terminfo::*;

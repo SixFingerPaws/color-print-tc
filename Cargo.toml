@@ -1,5 +1,6 @@
 [workspace]
 members = [
     "color_print_proc_macro",
+    "color_print",
     "sandbox_bin",
 ]
