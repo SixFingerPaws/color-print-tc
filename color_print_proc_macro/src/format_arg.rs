@@ -16,7 +16,6 @@ use syn::{
     },
 };
 
-#[derive(Debug)]
 pub struct FormatArg {
     pub arg_name: Option<(Ident, token::Eq)>,
     pub expr: Expr,
