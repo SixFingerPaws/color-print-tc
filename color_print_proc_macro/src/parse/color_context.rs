@@ -2,12 +2,12 @@ use std::convert::TryInto;
 
 use super::nom_prelude::complete::*;
 use crate::color_context::{
-    Tag,
+    ColorTag,
     Change,
     ChangeSet,
 };
 
-pub fn one_tag<'a>(input: &'a str) -> IResult<&'a str, Tag> {
+pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     // TODO: handle whitespace
     map(
         consumed(
@@ -23,7 +23,7 @@ pub fn one_tag<'a>(input: &'a str) -> IResult<&'a str, Tag> {
                 tag(">"),
             )
         ),
-        |(source, (close_opt, changes))| Tag {
+        |(source, (close_opt, changes))| ColorTag {
             source,
             is_close: close_opt.is_some(),
             change_set: ChangeSet::from(changes.as_ref()),
@@ -61,15 +61,15 @@ mod tests {
 
     #[test]
     fn parse_tag() {
-        let tag = one_tag("<s>").unwrap().1;
-        assert_eq!(tag, Tag {
+        let tag = one_color_tag("<s>").unwrap().1;
+        assert_eq!(tag, ColorTag {
             source: "<s>",
             is_close: false,
             change_set: ChangeSet::from(&[Change::Bold][..]),
         });
 
-        let tag = one_tag("<s;y*>...").unwrap().1;
-        assert_eq!(tag, Tag {
+        let tag = one_color_tag("<s;y*>...").unwrap().1;
+        assert_eq!(tag, ColorTag {
             source: "<s;y*>",
             is_close: false,
             change_set: ChangeSet::from(&[
@@ -78,8 +78,8 @@ mod tests {
             ][..]),
         });
 
-        let tag = one_tag("</u;y;k;B>...").unwrap().1;
-        assert_eq!(tag, Tag {
+        let tag = one_color_tag("</u;y;k;B>...").unwrap().1;
+        assert_eq!(tag, ColorTag {
             source: "</u;y;k;B>",
             is_close: true,
             change_set: ChangeSet::from(&[

@@ -37,9 +37,9 @@ mod format_arg;
 use format_arg::FormatArg;
 use color_context::{
     Context,
-    Tag,
+    ColorTag,
 };
-use parse::color_context::one_tag;
+use parse::color_context::one_color_tag;
 
 /// The same as `format!()`, but parses color tags (like `<red>`).
 #[proc_macro]
@@ -180,7 +180,7 @@ fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 enum Node<'a> {
     Text(&'a str),
     Placeholder(&'a str),
-    ColorTag(Tag<'a>),
+    ColorTag(ColorTag<'a>),
 }
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
@@ -243,7 +243,7 @@ fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                 } else if c == '>' {
                     // Handle the end of a color code:
                     let tag_input = &input[tag_start..i+1];
-                    let tag = one_tag(tag_input)
+                    let tag = one_color_tag(tag_input)
                         .map_err(|_| format!("Unable to parse the tag '{}'", &tag_input))?.1;
                     nodes.push(Node::ColorTag(tag));
                     context = Context::Text(i + 1);

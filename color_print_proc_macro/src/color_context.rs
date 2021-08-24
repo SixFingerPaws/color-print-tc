@@ -1,14 +1,14 @@
 use std::convert::TryFrom;
 
 #[derive(Debug, PartialEq, Default)]
-pub struct Context<'a> ( Vec<Tag<'a>> );
+pub struct Context<'a> ( Vec<ColorTag<'a>> );
 
 impl<'a> Context<'a> {
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn terminfo_apply_tag(&mut self, tag: Tag<'a>) -> Result<Vec<String>, ApplyTagError> {
+    pub fn terminfo_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<Vec<String>, ApplyTagError> {
         let old_state = self.state();
 
         if tag.is_close {
@@ -203,8 +203,7 @@ where T: PartialEq
 }
 
 #[derive(Debug, PartialEq)]
-// TODO: rename Tag to ColorTag
-pub struct Tag<'a> {
+pub struct ColorTag<'a> {
     pub source: &'a str,
     pub is_close: bool,
     pub change_set: ChangeSet,
@@ -381,7 +380,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_tag($s).unwrap().1).unwrap() };
+            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1).unwrap() };
         }
 
         let constants = apply_tag!("<r>");
@@ -403,7 +402,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_tag($s).unwrap().1).unwrap() };
+            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1).unwrap() };
         }
 
         let constants = apply_tag!("<r>");
@@ -425,7 +424,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_tag($s).unwrap().1) };
+            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1) };
         }
 
         let res = apply_tag!("</r>");
