@@ -66,7 +66,7 @@ pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, 
 pub enum Node<'a> {
     Text(&'a str),
     Placeholder(&'a str),
-    ColorTag(ColorTag<'a>),
+    ColorTagGroup(Vec<ColorTag<'a>>),
 }
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
@@ -110,7 +110,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                         close_angle_bracket_idx = Some(i);
                     }
                 };
-                if push_text {
+                if push_text && text_start != i {
                     nodes.push(Node::Text(&input[text_start..i]));
                 }
             },
@@ -131,7 +131,11 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     let tag_input = &input[tag_start..i+1];
                     let tag = one_color_tag(tag_input)
                         .map_err(|_| format!("Unknown tag '{}'", &tag_input))?.1;
-                    nodes.push(Node::ColorTag(tag));
+                    if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
+                        last_tag_group.push(tag);
+                    } else {
+                        nodes.push(Node::ColorTagGroup(vec![tag]));
+                    }
                     context = Context::Text(i + 1);
                 }
             },

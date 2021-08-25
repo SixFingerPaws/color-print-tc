@@ -34,21 +34,19 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 // Simple string concatenation:
                 final_format_string.push_str(s);
             },
-            Node::ColorTag(tag) => {
-                let ansi_string = color_context.ansi_apply_tag(tag)
+            Node::ColorTagGroup(tag_group) => {
+                let ansi_string = color_context.ansi_apply_tags(tag_group)
                     .unwrap_or_else(|e| panic!("{}", e));
                 final_format_string.push_str(&ansi_string);
             }
         }
     }
 
-    let mut args = args.iter()
-        .map(|arg| arg.to_token_stream());
+    let mut args = args.iter().map(|arg| arg.to_token_stream());
     args.next();
 
     let final_format_string = quote! { #final_format_string }.into();
     let final_args = std::iter::once(final_format_string).chain(args);
 
-    final_args
-        .collect::<Vec<_>>()
+    final_args.collect::<Vec<_>>()
 }

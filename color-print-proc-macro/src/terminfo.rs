@@ -60,8 +60,8 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                 format_args.push(arg.to_token_stream());
                 current_placeholder_idx += 1;
             },
-            Node::ColorTag(tag) => {
-                let constants = color_context.terminfo_apply_tag(tag)
+            Node::ColorTagGroup(tag_group) => {
+                let constants = color_context.terminfo_apply_tags(tag_group)
                     .unwrap_or_else(|e| panic!("{}", e))
                     .iter()
                     .map(|s| constant_to_token_stream(s))

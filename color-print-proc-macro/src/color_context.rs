@@ -14,22 +14,26 @@ impl<'a> Context<'a> {
         Self::default()
     }
 
+    /// For each given tag:
+    ///
     /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
     /// last open tag.
     /// Return a list of terminfo constants (available in the `color-print` package) to be added as
     /// named arguements at the end of the format arguments.
     #[cfg(feature = "terminfo")]
-    pub fn terminfo_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<Vec<String>, ApplyTagError> {
-        let state_diff = self.apply_tag_and_get_diff(tag)?;
+    pub fn terminfo_apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<Vec<String>, ApplyTagError> {
+        let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.terminfo_token_streams())
     }
 
+    /// For each given tag:
+    ///
     /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
     /// last open tag.
     /// Return the ANSI sequences to be added into the format string.
     #[cfg(not(feature = "terminfo"))]
-    pub fn ansi_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<String, ApplyTagError> {
-        let state_diff = self.apply_tag_and_get_diff(tag)?;
+    pub fn ansi_apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<String, ApplyTagError> {
+        let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.ansi_string())
     }
 
@@ -58,17 +62,19 @@ impl<'a> Context<'a> {
 
     #[allow(rustdoc::broken_intra_doc_links)]
     /// Common code betwwen [Self::terminfo_apply_tag()] and [Self::ansi_apply_tag()].
-    fn apply_tag_and_get_diff(&mut self, tag: ColorTag<'a>) -> Result<StateDiff, ApplyTagError> {
+    fn apply_tags_and_get_diff(&mut self, tags: Vec<ColorTag<'a>>) -> Result<StateDiff, ApplyTagError> {
         let old_state = self.state();
 
-        if tag.is_close {
-            let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
-            if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
-                return Err(ApplyTagError::MismatchCloseTag);
+        for tag in tags {
+            if tag.is_close {
+                let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
+                if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
+                    return Err(ApplyTagError::MismatchCloseTag);
+                }
+                self.0.pop().unwrap();
+            } else {
+                self.0.push(tag);
             }
-            self.0.pop().unwrap();
-        } else {
-            self.0.push(tag);
         }
 
         let new_state = self.state();
