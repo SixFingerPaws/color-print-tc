@@ -202,7 +202,11 @@
 //! | Long names              | Aliases                | Shortcuts |
 //! | ----------------------- | ---------------------- | --------- |
 //! | `<bold>`                | `<em>`, `<strong>`     | `<s>`     |
+//! | `<dim>`                 |                        |           |
 //! | `<underline>`           |                        | `<u>`     |
+//! | `<strike>`              |                        |           |
+//! | `<reverse>`             | `<rev>`                |           |
+//! | `<conceal>`             | `<hide>`               |           |
 //! | `<italics>`             | `<italic>`             | `<i>`     |
 //! | `<blink>`               |                        |           |
 //! | `<black>`               |                        | `<k>`     |

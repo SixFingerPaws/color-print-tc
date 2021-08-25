@@ -45,9 +45,13 @@ impl<'a> Context<'a> {
                 state.background = ExtColor::Color(color);
             }
             state.bold = state.bold | tag.change_set.bold;
+            state.dim = state.dim | tag.change_set.dim;
             state.underline = state.underline | tag.change_set.underline;
             state.italics = state.italics | tag.change_set.italics;
             state.blink = state.blink | tag.change_set.blink;
+            state.strike = state.strike | tag.change_set.strike;
+            state.reverse = state.reverse | tag.change_set.reverse;
+            state.conceal = state.conceal | tag.change_set.conceal;
         }
         state
     }
@@ -95,9 +99,13 @@ pub struct State {
     foreground: ExtColor,
     background: ExtColor,
     bold: bool,
+    dim: bool,
     underline: bool,
     italics: bool,
     blink: bool,
+    strike: bool,
+    reverse: bool,
+    conceal: bool,
 }
 
 /// The result of the comparison between two [`State`]s.
@@ -109,9 +117,13 @@ pub struct StateDiff {
     foreground: Action<ExtColor>,
     background: Action<ExtColor>,
     bold: Action<bool>,
+    dim: Action<bool>,
     underline: Action<bool>,
     italics: Action<bool>,
     blink: Action<bool>,
+    strike: Action<bool>,
+    reverse: Action<bool>,
+    conceal: Action<bool>,
 }
 
 impl StateDiff {
@@ -121,9 +133,13 @@ impl StateDiff {
             foreground: Action::from_diff(Some(old.foreground), Some(new.foreground)),
             background: Action::from_diff(Some(old.background), Some(new.background)),
             bold: Action::from_diff(Some(old.bold), Some(new.bold)),
+            dim: Action::from_diff(Some(old.dim), Some(new.dim)),
             underline: Action::from_diff(Some(old.underline), Some(new.underline)),
             italics: Action::from_diff(Some(old.italics), Some(new.italics)),
             blink: Action::from_diff(Some(old.blink), Some(new.blink)),
+            strike: Action::from_diff(Some(old.strike), Some(new.strike)),
+            reverse: Action::from_diff(Some(old.reverse), Some(new.reverse)),
+            conceal: Action::from_diff(Some(old.conceal), Some(new.conceal)),
         }
     }
 
@@ -143,7 +159,9 @@ impl StateDiff {
             matches!(self.foreground, Action::Change(ExtColor::Normal)),
             matches!(self.background, Action::Change(ExtColor::Normal)),
             matches!(self.bold, Action::Change(false)),
+            matches!(self.dim, Action::Change(false)),
             matches!(self.blink, Action::Change(false)),
+            matches!(self.reverse, Action::Change(false)),
         );
 
         if have_to_reset {
@@ -157,14 +175,20 @@ impl StateDiff {
             if matches!(self.bold.actual_value(), Some(true)) {
                 push_constant!("BOLD");
             }
-            // if self.blink == Some(true) {
-            //     constants.push("BLINK");
-            // }
+            if matches!(self.dim.actual_value(), Some(true)) {
+                push_constant!("DIM");
+            }
+            if matches!(self.blink.actual_value(), Some(true)) {
+                push_constant!("BLINK");
+            }
             if matches!(self.underline.actual_value(), Some(true)) {
                 push_constant!("UNDERLINE");
             }
             if matches!(self.italics.actual_value(), Some(true)) {
                 push_constant!("ITALICS");
+            }
+            if matches!(self.reverse.actual_value(), Some(true)) {
+                push_constant!("REVERSE");
             }
         } else {
             if let Action::Change(ExtColor::Color(color)) = self.foreground {
@@ -176,9 +200,15 @@ impl StateDiff {
             if let Action::Change(true) = self.bold {
                 push_constant!("BOLD");
             }
-            // if self.blink == Some(true) {
-            //     constants.push("BLINK");
-            // }
+            if let Action::Change(true) = self.dim {
+                push_constant!("DIM");
+            }
+            if let Action::Change(true) = self.blink {
+                push_constant!("BLINK");
+            }
+            if let Action::Change(true) = self.reverse {
+                push_constant!("REVERSE");
+            }
             if let Action::Change(underline) = self.underline {
                 let constant = if underline {
                     "UNDERLINE"
@@ -238,6 +268,12 @@ impl StateDiff {
             _ => (),
         }
 
+        match self.dim {
+            Action::Change(true) => push_code!(DIM),
+            Action::Change(false) => push_code!(NO_BOLD),
+            _ => (),
+        }
+
         match self.underline {
             Action::Change(true) => push_code!(UNDERLINE),
             Action::Change(false) => push_code!(NO_UNDERLINE),
@@ -253,6 +289,24 @@ impl StateDiff {
         match self.blink {
             Action::Change(true) => push_code!(BLINK),
             Action::Change(false) => push_code!(NO_BLINK),
+            _ => (),
+        }
+
+        match self.strike {
+            Action::Change(true) => push_code!(STRIKE),
+            Action::Change(false) => push_code!(NO_STRIKE),
+            _ => (),
+        }
+
+        match self.reverse {
+            Action::Change(true) => push_code!(REVERSE),
+            Action::Change(false) => push_code!(NO_REVERSE),
+            _ => (),
+        }
+
+        match self.conceal {
+            Action::Change(true) => push_code!(CONCEAL),
+            Action::Change(false) => push_code!(NO_CONCEAL),
             _ => (),
         }
 
@@ -328,12 +382,20 @@ pub struct ChangeSet {
     pub background: Option<Color>,
     /// If it is `true`, then the bold attribute has to be set (or unset for a close tag).
     pub bold: bool,
+    /// If it is `true`, then the dim attribute has to be set (or unset for a close tag).
+    pub dim: bool,
     /// If it is `true`, then the underline attribute has to be set (or unset for a close tag).
     pub underline: bool,
     /// If it is `true`, then the italics attribute has to be set (or unset for a close tag).
     pub italics: bool,
     /// If it is `true`, then the blink attribute has to be set (or unset for a close tag).
     pub blink: bool,
+    /// If it is `true`, then the strike attribute has to be set (or unset for a close tag).
+    pub strike: bool,
+    /// If it is `true`, then the reverse attribute has to be set (or unset for a close tag).
+    pub reverse: bool,
+    /// If it is `true`, then the conceal attribute has to be set (or unset for a close tag).
+    pub conceal: bool,
 }
 
 impl ChangeSet {
@@ -343,9 +405,13 @@ impl ChangeSet {
             self.foreground.is_none(),
             self.background.is_none(),
             !self.bold,
+            !self.dim,
             !self.underline,
             !self.italics,
             !self.blink,
+            !self.strike,
+            !self.reverse,
+            !self.conceal,
         )
     }
 }
@@ -358,9 +424,13 @@ impl From<&[Change]> for ChangeSet {
                 Change::Foreground(color) => change_set.foreground = Some(*color),
                 Change::Background(color) => change_set.background = Some(*color),
                 Change::Bold => change_set.bold = true,
+                Change::Dim => change_set.dim = true,
                 Change::Underline => change_set.underline = true,
                 Change::Italics => change_set.italics = true,
                 Change::Blink => change_set.blink = true,
+                Change::Strike => change_set.strike = true,
+                Change::Reverse => change_set.reverse = true,
+                Change::Conceal => change_set.conceal = true,
             }
         }
         change_set
@@ -374,9 +444,13 @@ pub enum Change {
     Foreground(Color),
     Background(Color),
     Bold,
+    Dim,
     Underline,
     Italics,
     Blink,
+    Strike,
+    Reverse,
+    Conceal,
 }
 
 impl TryFrom<&str> for Change {
@@ -392,9 +466,13 @@ impl TryFrom<&str> for Change {
 
         match input {
             "s" | "strong" | "bold" | "em" => Ok(Change::Bold),
+            "dim" => Ok(Change::Dim),
             "u" | "underline" => Ok(Change::Underline),
             "i" | "italic" | "italics" => Ok(Change::Italics),
             "blink" => Ok(Change::Blink),
+            "strike" => Ok(Change::Strike),
+            "reverse" | "rev" => Ok(Change::Reverse),
+            "conceal" | "hide" => Ok(Change::Conceal),
 
             "k" | "black"   => color!(Foreground Normal Black),
             "r" | "red"     => color!(Foreground Normal Red),
