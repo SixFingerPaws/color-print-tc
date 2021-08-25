@@ -1,6 +1,11 @@
+//! This module permits to determine which ANSI sequences have to be added, by saving the current
+//! tags in a "context". When a new tag is encountered, a diff between the old state and the new
+//! state is performed to determine the right ANSI sequences to add.
+
 use std::convert::TryFrom;
 use std::fmt;
 
+/// Stores all the current open tags encountered in the format string.
 #[derive(Debug, PartialEq, Default)]
 pub struct Context<'a> ( Vec<ColorTag<'a>> );
 
@@ -9,18 +14,27 @@ impl<'a> Context<'a> {
         Self::default()
     }
 
+    /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
+    /// last open tag.
+    /// Return a list of terminfo constants (available in the `color-print` package) to be added as
+    /// named arguements at the end of the format arguments.
     #[cfg(feature = "terminfo")]
     pub fn terminfo_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<Vec<String>, ApplyTagError> {
         let state_diff = self.apply_tag_and_get_diff(tag)?;
         Ok(state_diff.terminfo_token_streams())
     }
 
+    /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
+    /// last open tag.
+    /// Return the ANSI sequences to be added into the format string.
     #[cfg(not(feature = "terminfo"))]
     pub fn ansi_apply_tag(&mut self, tag: ColorTag<'a>) -> Result<String, ApplyTagError> {
         let state_diff = self.apply_tag_and_get_diff(tag)?;
         Ok(state_diff.ansi_string())
     }
 
+    /// Return the actual color/style state, which is the result of the changes made by each tag
+    /// sequentially.
     pub fn state(&self) -> State {
         let mut state = State::default();
         for tag in &self.0 {
@@ -38,6 +52,8 @@ impl<'a> Context<'a> {
         state
     }
 
+    #[allow(rustdoc::broken_intra_doc_links)]
+    /// Common code betwwen [Self::terminfo_apply_tag()] and [Self::ansi_apply_tag()].
     fn apply_tag_and_get_diff(&mut self, tag: ColorTag<'a>) -> Result<StateDiff, ApplyTagError> {
         let old_state = self.state();
 
@@ -56,6 +72,7 @@ impl<'a> Context<'a> {
     }
 }
 
+/// Errors which can occur when applying a new tag to a [context](Context).
 #[derive(Debug, PartialEq)]
 pub enum ApplyTagError {
     NoTagToClose,
@@ -71,6 +88,8 @@ impl fmt::Display for ApplyTagError {
     }
 }
 
+/// Describes the state of each color and style attributes at a given position in the format
+/// string. Two states can be compared together by creating a [`StateDiff`] instance.
 #[derive(Debug, PartialEq, Default)]
 pub struct State {
     foreground: ExtColor,
@@ -81,6 +100,10 @@ pub struct State {
     blink: bool,
 }
 
+/// The result of the comparison between two [`State`]s.
+///
+/// Each field if an [`Action`], which indicatess if the given value has to be changed or left
+/// unchanged in order to reach the new state.
 #[derive(Debug)]
 pub struct StateDiff {
     foreground: Action<ExtColor>,
@@ -92,6 +115,7 @@ pub struct StateDiff {
 }
 
 impl StateDiff {
+    /// Creates a new [`StateDiff`] by comparing two [`State`]s.
     pub fn from_diff(old: &State, new: &State) -> Self {
         StateDiff {
             foreground: Action::from_diff(Some(old.foreground), Some(new.foreground)),
@@ -103,6 +127,8 @@ impl StateDiff {
         }
     }
 
+    /// Returns the list of terminfo constants (available in the `color-print` package) which have
+    /// to be used in order to reach the new state.
     #[cfg(feature = "terminfo")]
     pub fn terminfo_token_streams(&self) -> Vec<String> {
         let mut constants = vec![];
@@ -174,6 +200,8 @@ impl StateDiff {
         constants
     }
 
+    /// Returns the ANSI sequence(s) which has to added to the format string in order to reach the
+    /// new state.
     #[cfg(not(feature = "terminfo"))]
     pub fn ansi_string(&self) -> String {
         use crate::ansi_constants::*;
@@ -232,10 +260,16 @@ impl StateDiff {
     }
 }
 
+/// The action to be performed on a given color/style attribute in order to reach a new state.
 #[derive(Debug, PartialEq)]
 pub enum Action<T> {
+    /// Nothing has to be done, because this value was never modified.
     None,
+    /// This attribute has to be kept the same.
+    /// With the terminfo implementation, it's not possible to reset each style/color
+    /// independently, so we have to keep track of the values, even with the `Keep` variant.
     Keep(T),
+    /// This attribute value has to be changed.
     Change(T),
 }
 
@@ -252,6 +286,7 @@ impl<T> Action<T> {
 impl<T> Action<T>
 where T: PartialEq
 {
+    /// Creates a new [`Action`].
     pub fn from_diff(old: Option<T>, new: Option<T>) -> Self {
         if let Some(old_val) = old {
             if let Some(new_val) = new {
@@ -273,24 +308,36 @@ where T: PartialEq
     }
 }
 
+/// A parsed color/style tag.
 #[derive(Debug, PartialEq)]
 pub struct ColorTag<'a> {
+    /// Source of the tage in the format string.
     pub source: &'a str,
+    /// Is it a close tag like `</red>`.
     pub is_close: bool,
+    /// The changes that are implied by this tag.
     pub change_set: ChangeSet,
 }
 
+/// The changes that are implied by a tag.
 #[derive(Debug, PartialEq, Default)]
 pub struct ChangeSet {
+    /// If it is `Some`, then the foreground color has to be changed.
     pub foreground: Option<Color>,
+    /// If it is `Some`, then the background color has to be changed.
     pub background: Option<Color>,
+    /// If it is `true`, then the bold attribute has to be set (or unset for a close tag).
     pub bold: bool,
+    /// If it is `true`, then the underline attribute has to be set (or unset for a close tag).
     pub underline: bool,
+    /// If it is `true`, then the italics attribute has to be set (or unset for a close tag).
     pub italics: bool,
+    /// If it is `true`, then the blink attribute has to be set (or unset for a close tag).
     pub blink: bool,
 }
 
 impl ChangeSet {
+    /// Checks if there is nothing to change (used to detect the `</>` tag).
     pub fn is_void(&self) -> bool {
         and!(
             self.foreground.is_none(),
@@ -320,6 +367,8 @@ impl From<&[Change]> for ChangeSet {
     }
 }
 
+/// A single change to be done inside a tag. Tags with multiple keywords like `<red;bold>` will
+/// have multiple [`Change`]s.
 #[derive(Debug, PartialEq, Copy, Clone)]
 pub enum Change {
     Foreground(Color),
@@ -333,6 +382,7 @@ pub enum Change {
 impl TryFrom<&str> for Change {
     type Error = ();
 
+    /// Tries to convert a keyword like `red`, `bold` into a [`Change`] instance.
     fn try_from(input: &str) -> Result<Self, Self::Error> {
         macro_rules! color {
             ($kind:ident $intensity:ident $base_color:ident) => {
@@ -387,6 +437,7 @@ impl TryFrom<&str> for Change {
     }
 }
 
+/// An "extended" color, which can be either a real color or the "normal", default color.
 #[derive(Debug, PartialEq, Copy, Clone)]
 pub enum ExtColor{
     Normal,
@@ -399,6 +450,7 @@ impl Default for ExtColor {
     }
 }
 
+/// A terminal color.
 #[derive(Debug, PartialEq, Copy, Clone)]
 pub struct Color {
     base: BaseColor,
@@ -410,6 +462,7 @@ impl Color {
         Self { base, intensity }
     }
 
+    /// Converts a color to a terminfo constant name (available in the `color-print` package).
     #[cfg(feature = "terminfo")]
     pub fn terminfo_constant(&self, is_foreground: bool) -> String {
         let mut constant = if is_foreground {
@@ -428,12 +481,15 @@ impl Color {
     }
 }
 
+/// The intensity of a terminal color.
 #[derive(Debug, PartialEq, Copy, Clone)]
 pub enum Intensity {
     Normal,
     Bright,
 }
 
+/// A "base" terminal color, which has to be completed with an [`Intensity`] in order to describe a
+/// whole terminal color.
 #[derive(Debug, PartialEq, Copy, Clone)]
 pub enum BaseColor {
     Black,
@@ -447,6 +503,7 @@ pub enum BaseColor {
 }
 
 impl BaseColor {
+    /// Return the index of a color, in the same ordering as the ANSI color sequences.
     #[cfg(not(feature = "terminfo"))]
     pub fn index(&self) -> u8 {
         match self {
@@ -461,6 +518,7 @@ impl BaseColor {
         }
     }
 
+    /// Used to generate terminfo constants, see [`Color::terminfo_constant()`].
     #[cfg(feature = "terminfo")]
     pub fn uppercase_str(&self) -> &'static str {
         match self {

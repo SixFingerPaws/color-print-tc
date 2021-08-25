@@ -19,6 +19,7 @@
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("HELLO <green>WORLD</green>")
+//! # }
 //! ```
 //!
 //! will be replaced by:
@@ -27,6 +28,7 @@
 //! # use color_print::cprintln;
 //! # fn main() {
 //! println!("HELLO \x1b[31mWORLD\x1b[39m")
+//! # }
 //! ```
 //!
 //! However it is possible to change this behaviour by activating the feature `terminfo`. Then it
@@ -135,6 +137,7 @@
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
+//! # }
 //! ```
 //!
 //! will be replaced by:
@@ -146,6 +149,7 @@
 //! //        ^-----^  ^------^     ^------^  ^------^
 //! //         bold     blue         color     no bold
 //! //                               reset
+//! # }
 //! ```
 //!
 //! *However, there are still many improvements to be done about this!*

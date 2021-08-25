@@ -1,4 +1,4 @@
-//! An argument in a `format!`-like macro.
+//! An argument in a `format!`-like macro, parsable and transformable to tokens.
 
 use proc_macro2::{
     TokenStream as TokenStream2,
@@ -16,8 +16,11 @@ use syn::{
     },
 };
 
+/// An argument in a `format!`-like macro (excluding the first argument aka the format string).
 pub struct FormatArg {
+    /// The argument name in the case of a named argument, e.g. `foo` inside `foo = 1 + 1`.
     pub arg_name: Option<(Ident, token::Eq)>,
+    /// The real argument to be displayed by the macro.
     pub expr: Expr,
 }
 

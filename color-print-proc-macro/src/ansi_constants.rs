@@ -31,6 +31,7 @@ pub const MAGENTA: u8 = 5;
 pub const CYAN: u8 = 6;
 pub const WHITE: u8 = 7;
 
+/// Generate an SGR ANSI sequence.
 pub fn generate_ansi_code(params: &[u8]) -> String {
     let mut ansi_code = String::from("\x1b[");
     let mut first = true;
