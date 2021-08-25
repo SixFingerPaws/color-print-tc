@@ -176,7 +176,7 @@ impl StateDiff {
 
     #[cfg(not(feature = "terminfo"))]
     pub fn ansi_string(&self) -> String {
-        use crate::ansi::*;
+        use crate::ansi_constants::*;
 
         let mut output = String::new();
 

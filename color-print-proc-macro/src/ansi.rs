@@ -1,59 +1,76 @@
-//! ANSI constants.
+use proc_macro::TokenStream;
+use proc_macro2::{
+    TokenStream as TokenStream2,
+};
+use quote::{
+    quote,
+    ToTokens,
+};
+use syn::{
+    self,
+    punctuated::Punctuated,
+    Expr,
+    Token,
+    Lit,
+    parse::Parser,
+};
 
-#![allow(dead_code)]
+use crate::format_arg::FormatArg;
+use crate::format_string::{
+    parse_format_string,
+    Node,
+};
+use crate::color_context::Context;
 
-pub const RESET: u8 = 0;
-pub const BOLD: u8 = 1;
-pub const ITALIC: u8 = 3;
-pub const UNDERLINE: u8 = 4;
-pub const BLINK: u8 = 5;
-pub const REVERSE: u8 = 7;
-pub const NO_BOLD: u8 = 22;
-pub const NO_ITALIC: u8 = 23;
-pub const NO_UNDERLINE: u8 = 24;
-pub const NO_BLINK: u8 = 25;
-pub const NO_REVERSE: u8 = 27;
-pub const SET_FOREGROUND_BASE: u8 = 30;
-pub const SET_FOREGROUND: u8 = 38;
-pub const DEFAULT_FOREGROUND: u8 = 39;
-pub const SET_BACKGROUND_BASE: u8 = 40;
-pub const SET_BACKGROUND: u8 = 48;
-pub const DEFAULT_BACKGROUND: u8 = 49;
-pub const SET_BRIGHT_FOREGROUND_BASE: u8 = 90;
-pub const SET_BRIGHT_BACKGROUND_BASE: u8 = 100;
+pub fn ansi_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+    // Parse the arguments:
+    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
+    let args = parser.parse(input.clone())
+        .unwrap_or_else(|e| panic!("{}", e));
 
-pub const BLACK: u8 = 0;
-pub const RED: u8 = 1;
-pub const GREEN: u8 = 2;
-pub const YELLOW: u8 = 3;
-pub const BLUE: u8 = 4;
-pub const MAGENTA: u8 = 5;
-pub const CYAN: u8 = 6;
-pub const WHITE: u8 = 7;
-
-pub fn generate_ansi_code(params: &[u8]) -> String {
-    let mut ansi_code = String::from("\x1b[");
-    let mut first = true;
-    for param in params {
-        if first {
-            first = false;
+    // Retrieve the format string (first argument):
+    let first_arg = &args.first().expect("Format string expected").expr;
+    let format_string = if let Expr::Lit(expr_lit) = first_arg {
+        if let Lit::Str(lit_str) = &expr_lit.lit {
+            Some(lit_str.value())
         } else {
-            ansi_code.push(';');
+            None
         }
-        ansi_code.push_str(&format!("{}", param));
-    }
-    ansi_code.push('m');
-    ansi_code
-}
+    } else {
+        None
+    }.expect("Format string must be a string literal");
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+    // Split the format string into a list of nodes; each node is either a string literal (text), a
+    // placeholder for a `format!()` related macro, or a color code:
+    let format_nodes = parse_format_string(&format_string)
+        .unwrap_or_else(|e| panic!("{}", e));
 
-    #[test]
-    fn ansi_code() {
-        assert_eq!(generate_ansi_code(&[0]), "\x1b[0m");
-        assert_eq!(generate_ansi_code(&[31]), "\x1b[31m");
-        assert_eq!(generate_ansi_code(&[38, 5, 1]), "\x1b[38;5;1m");
+    // The final, modified format string which will be given to a `format!()` related macro:
+    let mut final_format_string = String::new();
+
+    let mut color_context = Context::new();
+
+    for node in format_nodes {
+        match node {
+            Node::Text(s) | Node::Placeholder(s) => {
+                // Simple string concatenation:
+                final_format_string.push_str(s);
+            },
+            Node::ColorTag(tag) => {
+                let ansi_string = color_context.ansi_apply_tag(tag)
+                    .unwrap_or_else(|e| panic!("{}", e));
+                final_format_string.push_str(&ansi_string);
+            }
+        }
     }
+
+    let mut args = args.iter()
+        .map(|arg| arg.to_token_stream());
+    args.next();
+
+    let final_format_string = quote! { #final_format_string }.into();
+    let final_args = std::iter::once(final_format_string).chain(args);
+
+    final_args
+        .collect::<Vec<_>>()
 }
