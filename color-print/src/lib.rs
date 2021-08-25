@@ -1,3 +1,5 @@
+//! Colorize and stylize strings at compile-time, by using a XML-like syntax.
+//!
 //! This library provides three macros:
 //!
 //!  - `cformat!(<FORMAT_STRING> [, ARGS...])`

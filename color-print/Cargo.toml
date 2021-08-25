@@ -2,6 +2,10 @@
 name = "color-print"
 version = "0.1.0"
 edition = "2018"
+authors = ["Johann David <johann.david.dev@protonmail.com>"]
+license = "MIT OR Apache-2.0"
+description = "Colorize and stylize strings at compile-time, by using a XML-like syntax"
+keywords = ["color", "terminal", "ansi", "terminfo"]
 
 [features]
 terminfo = [
