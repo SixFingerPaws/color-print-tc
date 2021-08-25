@@ -6,6 +6,8 @@ authors = ["Johann David <johann.david.dev@protonmail.com>"]
 license = "MIT OR Apache-2.0"
 description = "Colorize and stylize strings at compile-time, by using a XML-like syntax"
 keywords = ["color", "terminal", "ansi", "terminfo"]
+repository = "https://gitlab.com/yolenoyer/color-print"
+readme = "README.md"
 
 [features]
 terminfo = [
