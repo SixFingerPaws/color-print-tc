@@ -255,3 +255,148 @@ pub use color_print_proc_macro::{
 mod terminfo;
 #[cfg(feature = "terminfo")]
 pub use terminfo::*;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    pub mod color_print {
+        pub use super::*;
+    }
+
+    #[test]
+    #[ignore]
+    fn format_no_arg() {
+        // TODO
+        // assert_eq!(cformat!(), "");
+    }
+
+    #[test]
+    fn format_no_color() {
+        assert_eq!(cformat!(""), "");
+        assert_eq!(cformat!("Hi"), "Hi");
+        assert_eq!(cformat!("Hi {}", 12), "Hi 12");
+        assert_eq!(cformat!("Hi {n} {}", 12, n = 24), "Hi 24 12");
+    }
+
+    #[test]
+    #[cfg(not(feature = "terminfo"))]
+    fn format_basic() {
+        assert_eq!(cformat!("<red>Hi</red>"), "\x1b[31mHi\x1b[39m");
+        assert_eq!(cformat!("<red>Hi</r>"), "\x1b[31mHi\x1b[39m");
+        assert_eq!(cformat!("<red>Hi</>"), "\x1b[31mHi\x1b[39m");
+
+        assert_eq!(cformat!("<bg-red>Hi</bg-red>"), "\x1b[41mHi\x1b[49m");
+        assert_eq!(cformat!("<bg-red>Hi</R>"), "\x1b[41mHi\x1b[49m");
+        assert_eq!(cformat!("<bg-red>Hi</>"), "\x1b[41mHi\x1b[49m");
+
+        assert_eq!(cformat!("Hi <bold>word</bold> !"), "Hi \x1b[1mword\x1b[22m !");
+        assert_eq!(cformat!("Hi <em>word</em> !"), "Hi \x1b[1mword\x1b[22m !");
+        assert_eq!(cformat!("Hi <em>word</> !"), "Hi \x1b[1mword\x1b[22m !");
+
+        assert_eq!(
+            cformat!("
+                <bold>bold</>
+                <dim>dim</>
+                <underline>underline</>
+                <strike>strike</>
+                <reverse>reverse</>
+                <conceal>conceal</>
+                <italics>italics</>
+                <blink>blink</>
+            "),
+            "
+                \x1b[1mbold\x1b[22m
+                \x1b[2mdim\x1b[22m
+                \x1b[4munderline\x1b[24m
+                \x1b[9mstrike\x1b[29m
+                \x1b[7mreverse\x1b[27m
+                \x1b[8mconceal\x1b[28m
+                \x1b[3mitalics\x1b[23m
+                \x1b[5mblink\x1b[25m
+            "
+        );
+    }
+
+    #[test]
+    #[ignore]
+    #[cfg(not(feature = "terminfo"))]
+    fn bold_and_dim_should_be_optimized() {
+        assert_eq!(
+            cformat!("<bold>BOLD</><dim>DIM</>"),
+            "\x1b[1mBOLD\x1b[2mDIM\x1b[22m"
+        );
+    }
+
+    #[test]
+    #[cfg(not(feature = "terminfo"))]
+    fn format_multiple() {
+        assert_eq!(
+            cformat!("Hi <bold>word</bold> <red>red</red> !"),
+            "Hi \x1b[1mword\x1b[22m \x1b[31mred\x1b[39m !"
+        );
+    }
+
+    #[test]
+    #[cfg(not(feature = "terminfo"))]
+    fn format_optimization() {
+        assert_eq!(
+            cformat!("<red>RED<blue>BLUE</>RED</>"),
+            "\x1b[31mRED\x1b[34mBLUE\x1b[31mRED\x1b[39m"
+        );
+        assert_eq!(
+            cformat!("<red><blue>BLUE</>RED</>"),
+            "\x1b[34mBLUE\x1b[31mRED\x1b[39m"
+        );
+        assert_eq!(cformat!("<red></>Text"), "Text");
+    }
+
+    #[test]
+    #[cfg(not(feature = "terminfo"))]
+    fn format_auto_close_tag() {
+        assert_eq!(
+            cformat!("<red>RED<blue>BLUE"),
+            "\x1b[31mRED\x1b[34mBLUE\x1b[39m"
+        );
+        assert!(
+            cformat!("<red>RED<em>BOLD") == "\x1b[31mRED\x1b[1mBOLD\x1b[22m\x1b[39m"
+            ||
+            cformat!("<red>RED<em>BOLD") == "\x1b[31mRED\x1b[1mBOLD\x1b[39m\x1b[22m"
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "terminfo")]
+    fn format_basic() {
+        assert_eq!(
+            cformat!("<red>Hi</red>"),
+            format!("{}Hi{}", *RED, *CLEAR)
+        );
+        assert_eq!(
+            cformat!("Hi <bold>word</bold> !"),
+            format!("Hi {}word{} !", *BOLD, *CLEAR)
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "terminfo")]
+    fn format_multiple() {
+        assert_eq!(
+            cformat!("Hi <bold>word</bold> <red>red</red> !"),
+            format!("Hi {}word{} {}red{} !", *BOLD, *CLEAR, *RED, *CLEAR)
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "terminfo")]
+    fn format_auto_close_tag() {
+        assert_eq!(
+            cformat!("<red>RED<blue>BLUE"),
+            format!("{}RED{}BLUE{}", *RED, *BLUE, *CLEAR)
+        );
+        assert_eq!(
+            cformat!("<red>RED<em>BOLD"),
+            format!("{}RED{}BOLD{}", *RED, *BOLD, *CLEAR)
+        );
+    }
+}

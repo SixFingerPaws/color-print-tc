@@ -643,7 +643,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1).unwrap() };
+            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]).unwrap() };
         }
 
         let constants = apply_tag!("<r>");
@@ -666,7 +666,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1).unwrap() };
+            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]).unwrap() };
         }
 
         let constants = apply_tag!("<r>");
@@ -689,7 +689,7 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tag(one_color_tag($s).unwrap().1) };
+            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]) };
         }
 
         let res = apply_tag!("</r>");

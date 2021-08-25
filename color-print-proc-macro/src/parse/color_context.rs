@@ -63,14 +63,14 @@ mod tests {
     fn parse_tag() {
         let tag = one_color_tag("<s>").unwrap().1;
         assert_eq!(tag, ColorTag {
-            source: "<s>",
+            source: Some("<s>"),
             is_close: false,
             change_set: ChangeSet::from(&[Change::Bold][..]),
         });
 
         let tag = one_color_tag("<s;y!>...").unwrap().1;
         assert_eq!(tag, ColorTag {
-            source: "<s;y!>",
+            source: Some("<s;y!>"),
             is_close: false,
             change_set: ChangeSet::from(&[
                 Change::Bold,
@@ -80,7 +80,7 @@ mod tests {
 
         let tag = one_color_tag("</u;y;k;B>...").unwrap().1;
         assert_eq!(tag, ColorTag {
-            source: "</u;y;k;B>",
+            source: Some("</u;y;k;B>"),
             is_close: true,
             change_set: ChangeSet::from(&[
                 Change::Underline,
