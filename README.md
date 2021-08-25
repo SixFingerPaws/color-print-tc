@@ -20,19 +20,13 @@ By default, the provided macros will replace the color tags found in the format 
 hexadecimal escape codes. E.g.:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("HELLO <green>WORLD</green>")
-# }
 ```
 
 will be replaced by:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 println!("HELLO \x1b[31mWORLD\x1b[39m")
-# }
 ```
 
 However it is possible to change this behaviour by activating the feature `terminfo`. Then it
@@ -78,10 +72,7 @@ tag (with a slash `/` at the beginning). But it can be tedious!
 So, it is also possible to close the last open tag simply with `</>`:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("Hello <green>world</>!");
-# }
 ```
 
 ## Combining colors and styles
@@ -90,12 +81,9 @@ Multiple styles and color(s) can be combined into a single tag by separating the
 semicolon character:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("This a <green;bold>green and bold text</green;bold>.");
 // The same, but closing with the </> tag:
 cprintln!("This a <green;bold>green and bold text</>.");
-# }
 ```
 
 Of course, combining multiple foreground colors or multiple background colors into the same tag
@@ -107,15 +95,12 @@ Any tag can be nested with any other, as long as the closing tags match correctl
 the basic rules of nesting for XML tags):
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("<green>This is green, <bold>then green and bold</bold>, then green again</green>");
 cprintln!("<green>This is green, <bold>then green and bold</>, then green again</>");
 
 // Colors can be nested as well:
 cprintln!("<green>This is green, <blue>then blue</blue>, then green again</green>");
 cprintln!("<green>This is green, <blue>then blue</>, then green again</>");
-# }
 ```
 
 ## How to display the chars `<` and `>` verbatim
@@ -123,10 +108,7 @@ cprintln!("<green>This is green, <blue>then blue</>, then green again</>");
 As for `{` and `}`, the chars `<` and `>` have to be doubled in order to display them verbatim:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("This is an angle bracket character: <<, and here is another one: >>");
-# }
 ```
 
 # Optimization: no redundant ANSI codes
@@ -138,22 +120,16 @@ mechanically adding the ANSI codes.
 E.g., several nested `<bold>` tags will only produce one bold ANSI sequence:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
-# }
 ```
 
 will be replaced by:
 
 ```
-# use color_print::cprintln;
-# fn main() {
 println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
 //        ^-----^  ^------^     ^------^  ^------^
 //         bold     blue         color     no bold
 //                               reset
-# }
 ```
 
 *However, there are still many improvements to be done about this!*
