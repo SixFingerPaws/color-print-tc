@@ -479,6 +479,7 @@ impl TryFrom<&str> for Change {
     type Error = ();
 
     /// Tries to convert a keyword like `red`, `bold` into a [`Change`] instance.
+    #[rustfmt::skip]
     fn try_from(input: &str) -> Result<Self, Self::Error> {
         macro_rules! color {
             ($kind:ident $intensity:ident $base_color:ident) => {

@@ -7,6 +7,7 @@ use terminfo_crate::{capability as cap, expand, Capability};
 
 use crate::terminfo::TERMINFO;
 
+#[rustfmt::skip]
 lazy_static! {
     pub static ref BLACK: String = foreground(0);
     pub static ref RED: String = foreground(1);

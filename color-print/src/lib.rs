@@ -290,6 +290,7 @@ mod tests {
 
     #[test]
     #[cfg(not(feature = "terminfo"))]
+    #[rustfmt::skip]
     fn format_basic() {
         assert_eq!(cformat!("<red>Hi</red>"), "\x1b[31mHi\x1b[39m");
         assert_eq!(cformat!("<red>Hi</r>"), "\x1b[31mHi\x1b[39m");
@@ -365,6 +366,7 @@ mod tests {
 
     #[test]
     #[cfg(not(feature = "terminfo"))]
+    #[rustfmt::skip]
     fn format_auto_close_tag() {
         assert_eq!(
             cformat!("<red>RED<blue>BLUE"),

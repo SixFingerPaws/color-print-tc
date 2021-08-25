@@ -1,3 +1,4 @@
+#[rustfmt::skip]
 pub mod complete {
     pub use nom::{
         IResult,
@@ -112,6 +113,7 @@ pub mod complete {
     };
 }
 
+#[rustfmt::skip]
 pub mod streaming {
     pub use nom::{
         IResult,

@@ -3,6 +3,7 @@ use std::convert::TryInto;
 use super::nom_prelude::complete::*;
 use crate::color_context::{Change, ChangeSet, ColorTag};
 
+#[rustfmt::skip]
 pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     // TODO: handle whitespace
     map(
@@ -28,6 +29,7 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     (input)
 }
 
+#[rustfmt::skip]
 pub fn one_change<'a>(input: &'a str) -> IResult<&'a str, Change> {
     map_res(
         recognize(
