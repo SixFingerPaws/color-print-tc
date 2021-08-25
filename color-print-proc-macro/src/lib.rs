@@ -9,8 +9,7 @@ use quote::quote;
 mod ansi_constants;
 mod color_context;
 mod parse;
-mod format_string;
-mod format_arg;
+mod format_args;
 #[cfg(not(feature = "terminfo"))]
 mod ansi;
 #[cfg(feature = "terminfo")]

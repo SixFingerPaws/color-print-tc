@@ -1,7 +1,46 @@
+//! Parses the `format!`-like arguments and the format string.
+
+mod format_arg;
+
+use proc_macro::TokenStream;
+use syn::{
+    self,
+    punctuated::Punctuated,
+    Expr,
+    Token,
+    Lit,
+    token::Comma,
+    parse::Parser,
+};
+
+use format_arg::FormatArg;
 use crate::color_context::{
     ColorTag,
 };
 use crate::parse::color_context::one_color_tag;
+
+/// Retrieve the parsed arguments and the format string:
+pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, Comma>, String)
+{
+    // Parse the arguments:
+    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
+    let args = parser.parse(input.clone())
+        .unwrap_or_else(|e| panic!("{}", e));
+
+    // Retrieve the format string:
+    let first_arg = &args.first().expect("Format string expected").expr;
+    let format_string = if let Expr::Lit(expr_lit) = first_arg {
+        if let Lit::Str(lit_str) = &expr_lit.lit {
+            Some(lit_str.value())
+        } else {
+            None
+        }
+    } else {
+        None
+    }.expect("Format string must be a string literal");
+
+    (args, format_string)
+}
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual
 /// kind of nodes that can be found in `format!`-like macros.
@@ -91,7 +130,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     // Handle the end of a color code:
                     let tag_input = &input[tag_start..i+1];
                     let tag = one_color_tag(tag_input)
-                        .map_err(|_| format!("Unable to parse the tag '{}'", &tag_input))?.1;
+                        .map_err(|_| format!("Unknown tag '{}'", &tag_input))?.1;
                     nodes.push(Node::ColorTag(tag));
                     context = Context::Text(i + 1);
                 }

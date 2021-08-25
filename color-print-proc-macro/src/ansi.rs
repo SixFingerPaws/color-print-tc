@@ -6,17 +6,9 @@ use quote::{
     quote,
     ToTokens,
 };
-use syn::{
-    self,
-    punctuated::Punctuated,
-    Expr,
-    Token,
-    Lit,
-    parse::Parser,
-};
 
-use crate::format_arg::FormatArg;
-use crate::format_string::{
+use crate::format_args::{
+    get_args_and_format_string,
     parse_format_string,
     Node,
 };
@@ -24,22 +16,7 @@ use crate::color_context::Context;
 
 /// Common code shared between the three public macros, ANSI implementation.
 pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
-    // Parse the arguments:
-    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input.clone())
-        .unwrap_or_else(|e| panic!("{}", e));
-
-    // Retrieve the format string (first argument):
-    let first_arg = &args.first().expect("Format string expected").expr;
-    let format_string = if let Expr::Lit(expr_lit) = first_arg {
-        if let Lit::Str(lit_str) = &expr_lit.lit {
-            Some(lit_str.value())
-        } else {
-            None
-        }
-    } else {
-        None
-    }.expect("Format string must be a string literal");
+    let (args, format_string) = get_args_and_format_string(input);
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
     // placeholder for a `format!()` related macro, or a color code:
