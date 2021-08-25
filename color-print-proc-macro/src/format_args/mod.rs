@@ -24,7 +24,7 @@ pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, 
 {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input.clone())
+    let args = parser.parse(input)
         .unwrap_or_else(|e| panic!("{}", e));
 
     // Retrieve the format string:

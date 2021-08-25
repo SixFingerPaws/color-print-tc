@@ -48,14 +48,14 @@ impl<'a> Context<'a> {
             if let Some(color) = tag.change_set.background {
                 state.background = ExtColor::Color(color);
             }
-            state.bold = state.bold | tag.change_set.bold;
-            state.dim = state.dim | tag.change_set.dim;
-            state.underline = state.underline | tag.change_set.underline;
-            state.italics = state.italics | tag.change_set.italics;
-            state.blink = state.blink | tag.change_set.blink;
-            state.strike = state.strike | tag.change_set.strike;
-            state.reverse = state.reverse | tag.change_set.reverse;
-            state.conceal = state.conceal | tag.change_set.conceal;
+            state.bold |= tag.change_set.bold;
+            state.dim |= tag.change_set.dim;
+            state.underline |= tag.change_set.underline;
+            state.italics |= tag.change_set.italics;
+            state.blink |= tag.change_set.blink;
+            state.strike |= tag.change_set.strike;
+            state.reverse |= tag.change_set.reverse;
+            state.conceal |= tag.change_set.conceal;
         }
         state
     }
@@ -358,12 +358,10 @@ where T: PartialEq
             } else {
                 Action::Keep(old_val)
             }
+        } else if let Some(new_val) = new {
+            Action::Change(new_val)
         } else {
-            if let Some(new_val) = new {
-                Action::Change(new_val)
-            } else {
-                Action::None
-            }
+            Action::None
         }
     }
 }

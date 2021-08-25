@@ -45,7 +45,7 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     let mut args = args.iter().map(|arg| arg.to_token_stream());
     args.next();
 
-    let final_format_string = quote! { #final_format_string }.into();
+    let final_format_string = quote! { #final_format_string };
     let final_args = std::iter::once(final_format_string).chain(args);
 
     final_args.collect::<Vec<_>>()

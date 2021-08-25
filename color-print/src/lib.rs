@@ -62,10 +62,7 @@
 //!
 //! ``` rust
 //! use color_print::cprintln;
-//!
-//! fn main() {
-//!     cprintln!("Hello <green>world</green>!");
-//! }
+//! cprintln!("Hello <green>world</green>!");
 //! ```
 //!
 //! ## Closing a tag more simply: the `</>` tag
