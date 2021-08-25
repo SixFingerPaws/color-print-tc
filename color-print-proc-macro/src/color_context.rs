@@ -365,7 +365,7 @@ where T: PartialEq
 /// A parsed color/style tag.
 #[derive(Debug, PartialEq)]
 pub struct ColorTag<'a> {
-    /// Source of the tage in the format string.
+    /// Source of the tag in the format string.
     pub source: &'a str,
     /// Is it a close tag like `</red>`.
     pub is_close: bool,

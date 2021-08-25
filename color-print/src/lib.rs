@@ -169,6 +169,7 @@
 //! #### Cons
 //!
 //! * This adds a little runtime payload;
+//! * The styles `<strike>` and `<conceal>` are not handled;
 //! * Some capabilities are not available, which may result into a longer format sequence for the
 //!   same result;
 //! * For now, the provided macros can only be used in one thread.
@@ -199,48 +200,48 @@
 //!
 //! # List of accepted color/style tags:
 //!
-//! | Long names              | Aliases                | Shortcuts |
-//! | ----------------------- | ---------------------- | --------- |
-//! | `<bold>`                | `<em>`, `<strong>`     | `<s>`     |
-//! | `<dim>`                 |                        |           |
-//! | `<underline>`           |                        | `<u>`     |
-//! | `<strike>`              |                        |           |
-//! | `<reverse>`             | `<rev>`                |           |
-//! | `<conceal>`             | `<hide>`               |           |
-//! | `<italics>`             | `<italic>`             | `<i>`     |
-//! | `<blink>`               |                        |           |
-//! | `<black>`               |                        | `<k>`     |
-//! | `<red>`                 |                        | `<r>`     |
-//! | `<green>`               |                        | `<g>`     |
-//! | `<yellow>`              |                        | `<y>`     |
-//! | `<blue>`                |                        | `<b>`     |
-//! | `<magenta>`             |                        | `<m>`     |
-//! | `<cyan>`                |                        | `<c>`     |
-//! | `<white>`               |                        | `<w>`     |
-//! | `<bright-black>`        | `<black!>`             | `<k!>`    |
-//! | `<bright-red>`          | `<red!>`               | `<r!>`    |
-//! | `<bright-green>`        | `<green!>`             | `<g!>`    |
-//! | `<bright-yellow>`       | `<yellow!>`            | `<y!>`    |
-//! | `<bright-blue>`         | `<blue!>`              | `<b!>`    |
-//! | `<bright-magenta>`      | `<magenta!>`           | `<m!>`    |
-//! | `<bright-cyan>`         | `<cyan!>`              | `<c!>`    |
-//! | `<bright-white>`        | `<white!>`             | `<w!>`    |
-//! | `<bg-black>`            |                        | `<K>`     |
-//! | `<bg-red>`              |                        | `<R>`     |
-//! | `<bg-green>`            |                        | `<G>`     |
-//! | `<bg-yellow>`           |                        | `<Y>`     |
-//! | `<bg-blue>`             |                        | `<B>`     |
-//! | `<bg-magenta>`          |                        | `<M>`     |
-//! | `<bg-cyan>`             |                        | `<C>`     |
-//! | `<bg-white>`            |                        | `<W>`     |
-//! | `<bg-bright-black>`     | `<bg-black!>`          | `<K!>`    |
-//! | `<bg-bright-red>`       | `<bg-red!>`            | `<R!>`    |
-//! | `<bg-bright-green>`     | `<bg-green!>`          | `<G!>`    |
-//! | `<bg-bright-yellow>`    | `<bg-yellow!>`         | `<Y!>`    |
-//! | `<bg-bright-blue>`      | `<bg-blue!>`           | `<B!>`    |
-//! | `<bg-bright-magenta>`   | `<bg-magenta!>`        | `<M!>`    |
-//! | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
-//! | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
+//! | ANSI | Terminfo | Long names              | Aliases                | Shortcuts |
+//! | ---- | -------- | ----------------------- | ---------------------- | --------- |
+//! |  X   |  X       | `<bold>`                | `<em>`, `<strong>`     | `<s>`     |
+//! |  X   |  X       | `<dim>`                 |                        |           |
+//! |  X   |  X       | `<underline>`           |                        | `<u>`     |
+//! |  X   |          | `<strike>`              |                        |           |
+//! |  X   |  X       | `<reverse>`             | `<rev>`                |           |
+//! |  X   |          | `<conceal>`             | `<hide>`               |           |
+//! |  X   |  X       | `<italics>`             | `<italic>`             | `<i>`     |
+//! |  X   |  X       | `<blink>`               |                        |           |
+//! |  X   |  X       | `<black>`               |                        | `<k>`     |
+//! |  X   |  X       | `<red>`                 |                        | `<r>`     |
+//! |  X   |  X       | `<green>`               |                        | `<g>`     |
+//! |  X   |  X       | `<yellow>`              |                        | `<y>`     |
+//! |  X   |  X       | `<blue>`                |                        | `<b>`     |
+//! |  X   |  X       | `<magenta>`             |                        | `<m>`     |
+//! |  X   |  X       | `<cyan>`                |                        | `<c>`     |
+//! |  X   |  X       | `<white>`               |                        | `<w>`     |
+//! |  X   |  X       | `<bright-black>`        | `<black!>`             | `<k!>`    |
+//! |  X   |  X       | `<bright-red>`          | `<red!>`               | `<r!>`    |
+//! |  X   |  X       | `<bright-green>`        | `<green!>`             | `<g!>`    |
+//! |  X   |  X       | `<bright-yellow>`       | `<yellow!>`            | `<y!>`    |
+//! |  X   |  X       | `<bright-blue>`         | `<blue!>`              | `<b!>`    |
+//! |  X   |  X       | `<bright-magenta>`      | `<magenta!>`           | `<m!>`    |
+//! |  X   |  X       | `<bright-cyan>`         | `<cyan!>`              | `<c!>`    |
+//! |  X   |  X       | `<bright-white>`        | `<white!>`             | `<w!>`    |
+//! |  X   |  X       | `<bg-black>`            |                        | `<K>`     |
+//! |  X   |  X       | `<bg-red>`              |                        | `<R>`     |
+//! |  X   |  X       | `<bg-green>`            |                        | `<G>`     |
+//! |  X   |  X       | `<bg-yellow>`           |                        | `<Y>`     |
+//! |  X   |  X       | `<bg-blue>`             |                        | `<B>`     |
+//! |  X   |  X       | `<bg-magenta>`          |                        | `<M>`     |
+//! |  X   |  X       | `<bg-cyan>`             |                        | `<C>`     |
+//! |  X   |  X       | `<bg-white>`            |                        | `<W>`     |
+//! |  X   |  X       | `<bg-bright-black>`     | `<bg-black!>`          | `<K!>`    |
+//! |  X   |  X       | `<bg-bright-red>`       | `<bg-red!>`            | `<R!>`    |
+//! |  X   |  X       | `<bg-bright-green>`     | `<bg-green!>`          | `<G!>`    |
+//! |  X   |  X       | `<bg-bright-yellow>`    | `<bg-yellow!>`         | `<Y!>`    |
+//! |  X   |  X       | `<bg-bright-blue>`      | `<bg-blue!>`           | `<B!>`    |
+//! |  X   |  X       | `<bg-bright-magenta>`   | `<bg-magenta!>`        | `<M!>`    |
+//! |  X   |  X       | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
+//! |  X   |  X       | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
 
 pub use color_print_proc_macro::{
     cformat,
