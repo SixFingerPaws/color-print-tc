@@ -369,14 +369,26 @@ where T: PartialEq
 }
 
 /// A parsed color/style tag.
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Default)]
 pub struct ColorTag<'a> {
     /// Source of the tag in the format string.
-    pub source: &'a str,
+    pub source: Option<&'a str>,
     /// Is it a close tag like `</red>`.
     pub is_close: bool,
     /// The changes that are implied by this tag.
     pub change_set: ChangeSet,
+}
+
+impl<'a> ColorTag<'a> {
+    /// Creates a new close tag; used in order to auto-close unclosed tags at the end of the format
+    /// string.
+    pub fn new_close() -> Self {
+        ColorTag {
+            source: None,
+            is_close: true,
+            change_set: ChangeSet::default(),
+        }
+    }
 }
 
 /// The changes that are implied by a tag.

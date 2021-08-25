@@ -86,6 +86,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
     let mut context = Context::Text(0);
     let mut nodes = vec![];
     let mut close_angle_bracket_idx: Option<usize> = None;
+    let mut nb_open_tags: isize = 0;
 
     for (i, c) in input.char_indices() {
         match context {
@@ -131,6 +132,11 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     let tag_input = &input[tag_start..i+1];
                     let tag = one_color_tag(tag_input)
                         .map_err(|_| format!("Unknown tag '{}'", &tag_input))?.1;
+                    nb_open_tags += if tag.is_close {
+                        -1
+                    } else {
+                        1
+                    };
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
                         last_tag_group.push(tag);
                     } else {
@@ -146,6 +152,15 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
     match context {
         Context::Text(text_start) => {
             nodes.push(Node::Text(&input[text_start..]));
+
+            // Auto-close remaining open tags:
+            if nb_open_tags > 0 {
+                let tags = (0..nb_open_tags)
+                    .map(|_| ColorTag::new_close())
+                    .collect::<Vec<_>>();
+                nodes.push(Node::ColorTagGroup(tags));
+            }
+
             Ok(nodes)
         },
         Context::Placeholder(_) => {

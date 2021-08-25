@@ -24,7 +24,7 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
             )
         ),
         |(source, (close_opt, changes))| ColorTag {
-            source,
+            source: Some(source),
             is_close: close_opt.is_some(),
             change_set: ChangeSet::from(changes.as_ref()),
         }
