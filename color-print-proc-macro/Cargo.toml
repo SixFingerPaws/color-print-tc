@@ -6,7 +6,6 @@ authors = ["Johann David <johann.david.dev@protonmail.com>"]
 license = "MIT OR Apache-2.0"
 description = "Implementation for the package color-print"
 repository = "https://gitlab.com/yolenoyer/color-print"
-readme = "README.md"
 
 [lib]
 proc-macro = true
