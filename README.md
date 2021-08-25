@@ -19,13 +19,13 @@ colors/styles at compile-time.
 By default, the provided macros will replace the color tags found in the format string by ANSI
 hexadecimal escape codes. E.g.:
 
-```
+``` rust
 cprintln!("HELLO <green>WORLD</green>")
 ```
 
 will be replaced by:
 
-```
+``` rust
 println!("HELLO \x1b[31mWORLD\x1b[39m")
 ```
 
@@ -56,7 +56,7 @@ each kind of styling/colorizing (see below for more detail).
 
 ## Basic example
 
-```
+``` rust
 use color_print::cprintln;
 
 fn main() {
@@ -71,7 +71,7 @@ tag (with a slash `/` at the beginning). But it can be tedious!
 
 So, it is also possible to close the last open tag simply with `</>`:
 
-```
+``` rust
 cprintln!("Hello <green>world</>!");
 ```
 
@@ -80,7 +80,7 @@ cprintln!("Hello <green>world</>!");
 Multiple styles and color(s) can be combined into a single tag by separating them with the `;`
 semicolon character:
 
-```
+``` rust
 cprintln!("This a <green;bold>green and bold text</green;bold>.");
 // The same, but closing with the </> tag:
 cprintln!("This a <green;bold>green and bold text</>.");
@@ -94,7 +94,7 @@ is useless (in such a case, only the last one is taken into account).
 Any tag can be nested with any other, as long as the closing tags match correctly (following
 the basic rules of nesting for XML tags):
 
-```
+``` rust
 cprintln!("<green>This is green, <bold>then green and bold</bold>, then green again</green>");
 cprintln!("<green>This is green, <bold>then green and bold</>, then green again</>");
 
@@ -107,7 +107,7 @@ cprintln!("<green>This is green, <blue>then blue</>, then green again</>");
 
 As for `{` and `}`, the chars `<` and `>` have to be doubled in order to display them verbatim:
 
-```
+``` rust
 cprintln!("This is an angle bracket character: <<, and here is another one: >>");
 ```
 
@@ -119,13 +119,13 @@ mechanically adding the ANSI codes.
 
 E.g., several nested `<bold>` tags will only produce one bold ANSI sequence:
 
-```
+``` rust
 cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
 ```
 
 will be replaced by:
 
-```
+``` rust
 println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
 //        ^-----^  ^------^     ^------^  ^------^
 //         bold     blue         color     no bold
