@@ -41,8 +41,8 @@ each kind of styling/colorizing (see below for more detail).
 * Almost every tag has a short name, so colorizing a word is simple: `"my <b>blue</> word"`;
 * Each provided macro can be used exactly in the same way as the standard `format!`-like
   macros; e.g., positional arguments and named arguments can be used as usual.
-* Some optimizations can be performed to avoid redundant ANSI sequences, because these
-  optimizations can be done at compile-time without impacting the runtime (WIP);
+* Some optimizations are performed to avoid redundant ANSI sequences, because these
+  optimizations can be done at compile-time without impacting the runtime.
 
 ## Cons
 
