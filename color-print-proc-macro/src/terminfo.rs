@@ -26,7 +26,8 @@ use crate::util::{
     ident,
 };
 
-pub fn terminfo_get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+/// Common code share between the three public macros.
+pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     let args = parser.parse(input.clone()).unwrap_or_else(|e| panic!("{}", e));

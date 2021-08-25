@@ -234,18 +234,10 @@
 //! | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
 //! | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
 
-#[cfg(feature = "terminfo")]
 pub use color_print_proc_macro::{
-    terminfo_cformat as cformat,
-    terminfo_cprint as cprint,
-    terminfo_cprintln as cprintln,
-};
-
-#[cfg(not(feature = "terminfo"))]
-pub use color_print_proc_macro::{
-    ansi_cformat as cformat,
-    ansi_cprint as cprint,
-    ansi_cprintln as cprintln,
+    cformat,
+    cprint,
+    cprintln,
 };
 
 #[cfg(feature = "terminfo")]

@@ -16,56 +16,35 @@ mod ansi;
 #[cfg(feature = "terminfo")]
 mod terminfo;
 
-#[cfg(not(feature = "terminfo"))]
-use ansi::ansi_get_format_args;
-
-#[cfg(feature = "terminfo")]
-use terminfo::terminfo_get_format_args;
-
-/// The same as `format!()`, but parses color tags (like `<red>`).
-#[cfg(feature = "terminfo")]
+/// The same as `format!()`, but parses color tags.
 #[proc_macro]
-pub fn terminfo_cformat(input: TokenStream) -> TokenStream {
-    let format_args = terminfo_get_format_args(input);
+pub fn cformat(input: TokenStream) -> TokenStream {
+    #[cfg(not(feature = "terminfo"))]
+    let format_args = ansi::get_format_args(input);
+    #[cfg(feature = "terminfo")]
+    let format_args = terminfo::get_format_args(input);
+
     (quote! { format!(#(#format_args),*) }).into()
 }
 
-/// The same as `print!()`, but parses color tags (like `<red>`).
-#[cfg(feature = "terminfo")]
+/// The same as `print!()`, but parses color tags.
 #[proc_macro]
-pub fn terminfo_cprint(input: TokenStream) -> TokenStream {
-    let format_args = terminfo_get_format_args(input);
+pub fn cprint(input: TokenStream) -> TokenStream {
+    #[cfg(not(feature = "terminfo"))]
+    let format_args = ansi::get_format_args(input);
+    #[cfg(feature = "terminfo")]
+    let format_args = terminfo::get_format_args(input);
+
     (quote! { print!(#(#format_args),*) }).into()
 }
 
-/// The same as `println!()`, but parses color tags (like `<red>`).
-#[cfg(feature = "terminfo")]
+/// The same as `println!()`, but parses color tags.
 #[proc_macro]
-pub fn terminfo_cprintln(input: TokenStream) -> TokenStream {
-    let format_args = terminfo_get_format_args(input);
-    (quote! { println!(#(#format_args),*) }).into()
-}
+pub fn cprintln(input: TokenStream) -> TokenStream {
+    #[cfg(not(feature = "terminfo"))]
+    let format_args = ansi::get_format_args(input);
+    #[cfg(feature = "terminfo")]
+    let format_args = terminfo::get_format_args(input);
 
-/// The same as `format!()`, but parses color tags (like `<red>`).
-#[cfg(not(feature = "terminfo"))]
-#[proc_macro]
-pub fn ansi_cformat(input: TokenStream) -> TokenStream {
-    let format_args = ansi_get_format_args(input);
-    (quote! { format!(#(#format_args),*) }).into()
-}
-
-/// The same as `print!()`, but parses color tags (like `<red>`).
-#[cfg(not(feature = "terminfo"))]
-#[proc_macro]
-pub fn ansi_cprint(input: TokenStream) -> TokenStream {
-    let format_args = ansi_get_format_args(input);
-    (quote! { print!(#(#format_args),*) }).into()
-}
-
-/// The same as `println!()`, but parses color tags (like `<red>`).
-#[cfg(not(feature = "terminfo"))]
-#[proc_macro]
-pub fn ansi_cprintln(input: TokenStream) -> TokenStream {
-    let format_args = ansi_get_format_args(input);
     (quote! { println!(#(#format_args),*) }).into()
 }
