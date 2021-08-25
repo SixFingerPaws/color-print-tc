@@ -3,29 +3,17 @@
 mod format_arg;
 
 use proc_macro::TokenStream;
-use syn::{
-    self,
-    punctuated::Punctuated,
-    Expr,
-    Token,
-    Lit,
-    token::Comma,
-    parse::Parser,
-};
+use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, Token};
 
-use format_arg::FormatArg;
-use crate::color_context::{
-    ColorTag,
-};
+use crate::color_context::ColorTag;
 use crate::parse::color_context::one_color_tag;
+use format_arg::FormatArg;
 
 /// Retrieve the parsed arguments and the format string:
-pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, Comma>, String)
-{
+pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, Comma>, String) {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input)
-        .unwrap_or_else(|e| panic!("{}", e));
+    let args = parser.parse(input).unwrap_or_else(|e| panic!("{}", e));
 
     // Retrieve the format string:
     let format_string = match args.first() {
@@ -39,8 +27,9 @@ pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, 
                 }
             } else {
                 None
-            }.expect("Format string must be a string literal")
-        },
+            }
+            .expect("Format string must be a string literal")
+        }
         None => String::new(),
     };
 
@@ -119,29 +108,26 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                 if push_text && text_start != i {
                     nodes.push(Node::Text(&input[text_start..i]));
                 }
-            },
+            }
             Context::Placeholder(ph_start) => {
                 if c == '{' && i == ph_start + 1 {
                     context = Context::Text(ph_start);
                 } else if c == '}' {
                     // Handle the end of a placeholder:
-                    nodes.push(Node::Placeholder(&input[ph_start..i+1]));
+                    nodes.push(Node::Placeholder(&input[ph_start..i + 1]));
                     context = Context::Text(i + 1);
                 }
-            },
+            }
             Context::Color(tag_start) => {
                 if c == '<' && i == tag_start + 1 {
                     context = Context::Text(tag_start + 1);
                 } else if c == '>' {
                     // Handle the end of a color code:
-                    let tag_input = &input[tag_start..i+1];
+                    let tag_input = &input[tag_start..i + 1];
                     let tag = one_color_tag(tag_input)
-                        .map_err(|_| format!("Unknown tag '{}'", &tag_input))?.1;
-                    nb_open_tags += if tag.is_close {
-                        -1
-                    } else {
-                        1
-                    };
+                        .map_err(|_| format!("Unknown tag '{}'", &tag_input))?
+                        .1;
+                    nb_open_tags += if tag.is_close { -1 } else { 1 };
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
                         last_tag_group.push(tag);
                     } else {
@@ -149,7 +135,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     }
                     context = Context::Text(i + 1);
                 }
-            },
+            }
         }
     }
 
@@ -167,12 +153,8 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
             }
 
             Ok(nodes)
-        },
-        Context::Placeholder(_) => {
-            Err("Format string: unclosed placeholder".to_owned())
         }
-        Context::Color(_) => {
-            Err("Format string: unclosed color tag".to_owned())
-        }
+        Context::Placeholder(_) => Err("Format string: unclosed placeholder".to_owned()),
+        Context::Color(_) => Err("Format string: unclosed color tag".to_owned()),
     }
 }

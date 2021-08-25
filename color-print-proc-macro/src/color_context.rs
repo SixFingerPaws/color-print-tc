@@ -7,7 +7,7 @@ use std::fmt;
 
 /// Stores all the current open tags encountered in the format string.
 #[derive(Debug, PartialEq, Default)]
-pub struct Context<'a> ( Vec<ColorTag<'a>> );
+pub struct Context<'a>(Vec<ColorTag<'a>>);
 
 impl<'a> Context<'a> {
     pub fn new() -> Self {
@@ -21,7 +21,10 @@ impl<'a> Context<'a> {
     /// Return a list of terminfo constants (available in the `color-print` package) to be added as
     /// named arguements at the end of the format arguments.
     #[cfg(feature = "terminfo")]
-    pub fn terminfo_apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<Vec<String>, ApplyTagError> {
+    pub fn terminfo_apply_tags(
+        &mut self,
+        tag_group: Vec<ColorTag<'a>>,
+    ) -> Result<Vec<String>, ApplyTagError> {
         let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.terminfo_token_streams())
     }
@@ -32,7 +35,10 @@ impl<'a> Context<'a> {
     /// last open tag.
     /// Return the ANSI sequences to be added into the format string.
     #[cfg(not(feature = "terminfo"))]
-    pub fn ansi_apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<String, ApplyTagError> {
+    pub fn ansi_apply_tags(
+        &mut self,
+        tag_group: Vec<ColorTag<'a>>,
+    ) -> Result<String, ApplyTagError> {
         let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.ansi_string())
     }
@@ -62,7 +68,10 @@ impl<'a> Context<'a> {
 
     #[allow(rustdoc::broken_intra_doc_links)]
     /// Common code betwwen [Self::terminfo_apply_tag()] and [Self::ansi_apply_tag()].
-    fn apply_tags_and_get_diff(&mut self, tags: Vec<ColorTag<'a>>) -> Result<StateDiff, ApplyTagError> {
+    fn apply_tags_and_get_diff(
+        &mut self,
+        tags: Vec<ColorTag<'a>>,
+    ) -> Result<StateDiff, ApplyTagError> {
         let old_state = self.state();
 
         for tag in tags {
@@ -224,11 +233,7 @@ impl StateDiff {
                 push_constant!(constant);
             }
             if let Action::Change(italics) = self.italics {
-                let constant = if italics {
-                    "ITALICS"
-                } else {
-                    "NO_ITALICS"
-                };
+                let constant = if italics { "ITALICS" } else { "NO_ITALICS" };
                 push_constant!(constant);
             }
         }
@@ -344,7 +349,8 @@ impl<T> Action<T> {
 }
 
 impl<T> Action<T>
-where T: PartialEq
+where
+    T: PartialEq,
 {
     /// Creates a new [`Action`].
     pub fn from_diff(old: Option<T>, new: Option<T>) -> Self {
@@ -476,7 +482,10 @@ impl TryFrom<&str> for Change {
     fn try_from(input: &str) -> Result<Self, Self::Error> {
         macro_rules! color {
             ($kind:ident $intensity:ident $base_color:ident) => {
-                Ok(Change::$kind(Color::new(BaseColor::$base_color, Intensity::$intensity)))
+                Ok(Change::$kind(Color::new(
+                    BaseColor::$base_color,
+                    Intensity::$intensity,
+                )))
             };
         }
 
@@ -533,7 +542,7 @@ impl TryFrom<&str> for Change {
 
 /// An "extended" color, which can be either a real color or the "normal", default color.
 #[derive(Debug, PartialEq, Copy, Clone)]
-pub enum ExtColor{
+pub enum ExtColor {
     Normal,
     Color(Color),
 }
@@ -641,7 +650,11 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]).unwrap() };
+            ($s:expr) => {
+                context
+                    .terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+                    .unwrap()
+            };
         }
 
         let constants = apply_tag!("<r>");
@@ -664,7 +677,11 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]).unwrap() };
+            ($s:expr) => {
+                context
+                    .terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+                    .unwrap()
+            };
         }
 
         let constants = apply_tag!("<r>");
@@ -687,7 +704,9 @@ mod tests {
         let mut context = Context::new();
 
         macro_rules! apply_tag {
-            ($s:expr) => { context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1]) };
+            ($s:expr) => {
+                context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+            };
         }
 
         let res = apply_tag!("</r>");

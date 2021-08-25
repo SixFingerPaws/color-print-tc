@@ -258,11 +258,7 @@
 //! |  X   |  X       | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
 //! |  X   |  X       | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
 
-pub use color_print_proc_macro::{
-    cformat,
-    cprint,
-    cprintln,
-};
+pub use color_print_proc_macro::{cformat, cprint, cprintln};
 
 #[cfg(feature = "terminfo")]
 mod terminfo;
@@ -303,7 +299,10 @@ mod tests {
         assert_eq!(cformat!("<bg-red>Hi</R>"), "\x1b[41mHi\x1b[49m");
         assert_eq!(cformat!("<bg-red>Hi</>"), "\x1b[41mHi\x1b[49m");
 
-        assert_eq!(cformat!("Hi <bold>word</bold> !"), "Hi \x1b[1mword\x1b[22m !");
+        assert_eq!(
+            cformat!("Hi <bold>word</bold> !"),
+            "Hi \x1b[1mword\x1b[22m !"
+        );
         assert_eq!(cformat!("Hi <em>word</em> !"), "Hi \x1b[1mword\x1b[22m !");
         assert_eq!(cformat!("Hi <em>word</> !"), "Hi \x1b[1mword\x1b[22m !");
 
@@ -381,10 +380,7 @@ mod tests {
     #[test]
     #[cfg(feature = "terminfo")]
     fn format_basic() {
-        assert_eq!(
-            cformat!("<red>Hi</red>"),
-            format!("{}Hi{}", *RED, *CLEAR)
-        );
+        assert_eq!(cformat!("<red>Hi</red>"), format!("{}Hi{}", *RED, *CLEAR));
         assert_eq!(
             cformat!("Hi <bold>word</bold> !"),
             format!("Hi {}word{} !", *BOLD, *CLEAR)

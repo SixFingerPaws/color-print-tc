@@ -4,11 +4,7 @@
 //! Terminfo is used internally to guess the right codes.
 
 use lazy_static::lazy_static;
-use terminfo_crate::{
-    expand,
-    capability as cap,
-    Capability,
-};
+use terminfo_crate::{capability as cap, expand, Capability};
 
 use crate::terminfo::TERMINFO;
 
@@ -26,14 +22,16 @@ lazy_static! {
 
 /// Gets the ANSI code which sets the given style `T`.
 fn style<'a, T>() -> String
-where T: Capability<'a> + AsRef<[u8]>
+where
+    T: Capability<'a> + AsRef<[u8]>,
 {
     expand0::<'a, T>().unwrap_or_else(|| String::new())
 }
 
 /// Shortcut function for the `style()` function.
 fn expand0<'a, T>() -> Option<String>
-where T: Capability<'a> + AsRef<[u8]>
+where
+    T: Capability<'a> + AsRef<[u8]>,
 {
     let info = (*TERMINFO).as_ref()?;
     let e = expand!(info.get::<T>()?.as_ref()).ok()?;

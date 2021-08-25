@@ -5,13 +5,14 @@ extern crate proc_macro;
 use proc_macro::TokenStream;
 use quote::quote;
 
-#[macro_use] mod util;
-mod ansi_constants;
-mod color_context;
-mod parse;
-mod format_args;
+#[macro_use]
+mod util;
 #[cfg(not(feature = "terminfo"))]
 mod ansi;
+mod ansi_constants;
+mod color_context;
+mod format_args;
+mod parse;
 #[cfg(feature = "terminfo")]
 mod terminfo;
 

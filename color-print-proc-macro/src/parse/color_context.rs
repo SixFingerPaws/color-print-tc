@@ -1,11 +1,7 @@
 use std::convert::TryInto;
 
 use super::nom_prelude::complete::*;
-use crate::color_context::{
-    ColorTag,
-    Change,
-    ChangeSet,
-};
+use crate::color_context::{Change, ChangeSet, ColorTag};
 
 pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     // TODO: handle whitespace
@@ -45,16 +41,15 @@ pub fn one_change<'a>(input: &'a str) -> IResult<&'a str, Change> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::color_context::{
-        Color,
-        BaseColor,
-        Intensity,
-    };
+    use crate::color_context::{BaseColor, Color, Intensity};
 
     #[test]
     fn parse_change() {
         let change = one_change("b").unwrap().1;
-        assert_eq!(change, Change::Foreground(Color::new(BaseColor::Blue, Intensity::Normal)));
+        assert_eq!(
+            change,
+            Change::Foreground(Color::new(BaseColor::Blue, Intensity::Normal))
+        );
         let change = one_change("s").unwrap().1;
         assert_eq!(change, Change::Bold);
     }
@@ -62,31 +57,44 @@ mod tests {
     #[test]
     fn parse_tag() {
         let tag = one_color_tag("<s>").unwrap().1;
-        assert_eq!(tag, ColorTag {
-            source: Some("<s>"),
-            is_close: false,
-            change_set: ChangeSet::from(&[Change::Bold][..]),
-        });
+        assert_eq!(
+            tag,
+            ColorTag {
+                source: Some("<s>"),
+                is_close: false,
+                change_set: ChangeSet::from(&[Change::Bold][..]),
+            }
+        );
 
         let tag = one_color_tag("<s;y!>...").unwrap().1;
-        assert_eq!(tag, ColorTag {
-            source: Some("<s;y!>"),
-            is_close: false,
-            change_set: ChangeSet::from(&[
-                Change::Bold,
-                Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Bright)),
-            ][..]),
-        });
+        assert_eq!(
+            tag,
+            ColorTag {
+                source: Some("<s;y!>"),
+                is_close: false,
+                change_set: ChangeSet::from(
+                    &[
+                        Change::Bold,
+                        Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Bright)),
+                    ][..]
+                ),
+            }
+        );
 
         let tag = one_color_tag("</u;y;k;B>...").unwrap().1;
-        assert_eq!(tag, ColorTag {
-            source: Some("</u;y;k;B>"),
-            is_close: true,
-            change_set: ChangeSet::from(&[
-                Change::Underline,
-                Change::Foreground(Color::new(BaseColor::Black, Intensity::Normal)),
-                Change::Background(Color::new(BaseColor::Blue, Intensity::Normal)),
-            ][..]),
-        });
+        assert_eq!(
+            tag,
+            ColorTag {
+                source: Some("</u;y;k;B>"),
+                is_close: true,
+                change_set: ChangeSet::from(
+                    &[
+                        Change::Underline,
+                        Change::Foreground(Color::new(BaseColor::Black, Intensity::Normal)),
+                        Change::Background(Color::new(BaseColor::Blue, Intensity::Normal)),
+                    ][..]
+                ),
+            }
+        );
     }
 }

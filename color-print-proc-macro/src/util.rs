@@ -1,10 +1,7 @@
 #[cfg(feature = "terminfo")]
 use {
     proc_macro2::TokenStream as TokenStream2,
-    proc_macro2::{
-        Ident,
-        Span,
-    },
+    proc_macro2::{Ident, Span},
     quote::quote,
 };
 

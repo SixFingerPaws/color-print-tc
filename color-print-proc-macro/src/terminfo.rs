@@ -1,22 +1,10 @@
 use proc_macro::TokenStream;
-use proc_macro2::{
-    TokenStream as TokenStream2,
-};
-use quote::{
-    quote,
-    ToTokens,
-};
+use proc_macro2::TokenStream as TokenStream2;
+use quote::{quote, ToTokens};
 
 use crate::color_context::Context;
-use crate::format_args::{
-    get_args_and_format_string,
-    parse_format_string,
-    Node,
-};
-use crate::util::{
-    constant_to_token_stream,
-    ident,
-};
+use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
+use crate::util::{constant_to_token_stream, ident};
 
 /// Common code shared between the three public macros, terminfo implementation.
 pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
@@ -24,8 +12,7 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
     // placeholder for a `format!()` related macro, or a color code:
-    let format_nodes = parse_format_string(&format_string)
-        .unwrap_or_else(|e| panic!("{}", e));
+    let format_nodes = parse_format_string(&format_string).unwrap_or_else(|e| panic!("{}", e));
 
     let mut args_iter = args.iter();
     // Skip the format string:
@@ -51,17 +38,20 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
             Node::Text(text) => {
                 // Simple string concatenation:
                 final_format_string.push_str(text);
-            },
+            }
             Node::Placeholder(placeholder) => {
                 // Add "{...}" to the format string, and add the corresponding format argument:
                 final_format_string.push_str(placeholder);
-                let arg = args_iter.next()
-                    .expect(&format!("Missing argument for placeholder {}", current_placeholder_idx));
+                let arg = args_iter.next().expect(&format!(
+                    "Missing argument for placeholder {}",
+                    current_placeholder_idx
+                ));
                 format_args.push(arg.to_token_stream());
                 current_placeholder_idx += 1;
-            },
+            }
             Node::ColorTagGroup(tag_group) => {
-                let constants = color_context.terminfo_apply_tags(tag_group)
+                let constants = color_context
+                    .terminfo_apply_tags(tag_group)
                     .unwrap_or_else(|e| panic!("{}", e))
                     .iter()
                     .map(|s| constant_to_token_stream(s))
@@ -74,7 +64,8 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                     let varname_ident = ident(&varname);
                     let token_stream = quote! {
                         #varname_ident = #constant
-                    }.into();
+                    }
+                    .into();
                     color_format_args.push(token_stream);
                 }
             }

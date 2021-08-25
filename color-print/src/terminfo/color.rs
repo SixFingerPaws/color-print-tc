@@ -3,11 +3,7 @@
 //! Terminfo is used internally to guess the right codes.
 
 use lazy_static::lazy_static;
-use terminfo_crate::{
-    expand,
-    capability as cap,
-    Capability,
-};
+use terminfo_crate::{capability as cap, expand, Capability};
 
 use crate::terminfo::TERMINFO;
 
@@ -67,14 +63,16 @@ fn background(v: u8) -> String {
 
 /// Shortcut function for the `foreground()` and `background()` functions.
 fn expand1_string<'a, T>(v: u8) -> String
-where T: Capability<'a> + AsRef<[u8]>
+where
+    T: Capability<'a> + AsRef<[u8]>,
 {
     expand1::<'a, T>(v).unwrap_or_else(|| String::new())
 }
 
 /// Shortcut function for the `foreground()` and `background()` functions.
 fn expand1<'a, T>(v: u8) -> Option<String>
-where T: Capability<'a> + AsRef<[u8]>
+where
+    T: Capability<'a> + AsRef<[u8]>,
 {
     let info = (*TERMINFO).as_ref()?;
     let e = expand!(info.get::<T>()?.as_ref(); v).ok()?;

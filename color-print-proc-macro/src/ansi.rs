@@ -1,18 +1,9 @@
 use proc_macro::TokenStream;
-use proc_macro2::{
-    TokenStream as TokenStream2,
-};
-use quote::{
-    quote,
-    ToTokens,
-};
+use proc_macro2::TokenStream as TokenStream2;
+use quote::{quote, ToTokens};
 
-use crate::format_args::{
-    get_args_and_format_string,
-    parse_format_string,
-    Node,
-};
 use crate::color_context::Context;
+use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 
 /// Common code shared between the three public macros, ANSI implementation.
 pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
@@ -20,8 +11,7 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
     // placeholder for a `format!()` related macro, or a color code:
-    let format_nodes = parse_format_string(&format_string)
-        .unwrap_or_else(|e| panic!("{}", e));
+    let format_nodes = parse_format_string(&format_string).unwrap_or_else(|e| panic!("{}", e));
 
     // The final, modified format string which will be given to a `format!()` related macro:
     let mut final_format_string = String::new();
@@ -33,9 +23,10 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
             Node::Text(s) | Node::Placeholder(s) => {
                 // Simple string concatenation:
                 final_format_string.push_str(s);
-            },
+            }
             Node::ColorTagGroup(tag_group) => {
-                let ansi_string = color_context.ansi_apply_tags(tag_group)
+                let ansi_string = color_context
+                    .ansi_apply_tags(tag_group)
                     .unwrap_or_else(|e| panic!("{}", e));
                 final_format_string.push_str(&ansi_string);
             }
