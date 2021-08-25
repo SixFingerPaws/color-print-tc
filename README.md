@@ -1,5 +1,3 @@
-# color-print
-
 Colorize and stylize strings at compile-time, by using a XML-like syntax.
 
 This library provides three macros:
@@ -103,6 +101,17 @@ cprintln!("<green>This is green, <blue>then blue</blue>, then green again</green
 cprintln!("<green>This is green, <blue>then blue</>, then green again</>");
 ```
 
+## Unclosed tags are automatically closed at the end of the format string
+
+Tags which have not been closed manually will be closed automatically, which means that the
+ANSI sequences needed to go back to the original state will be added:
+
+``` rust
+// The two following lines are strictly equivalent:
+cprintln!("<green><bold>Hello");
+cprintln!("<green><bold>Hello</></>");
+```
+
 ## How to display the chars `<` and `>` verbatim
 
 As for `{` and `}`, the chars `<` and `>` have to be doubled in order to display them verbatim:
@@ -132,8 +141,6 @@ println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
 //                               reset
 ```
 
-*However, there are still many improvements to be done about this!*
-
 # The feature `terminfo`
 
 Instead of inserting ANSI sequences directly into the format string, it is possible to activate
@@ -149,10 +156,14 @@ This has one pro and several cons:
 #### Cons
 
 * This adds a little runtime payload;
+* This adds two dependencies: [`lazy_static`] and [`terminfo`];
 * The styles `<strike>` and `<conceal>` are not handled;
 * Some capabilities are not available, which may result into a longer format sequence for the
   same result;
 * For now, the provided macros can only be used in one thread.
+
+[`lazy_static`]: https://crates.io/crates/lazy_static
+[`terminfo`]: https://crates.io/crates/terminfo
 
 # Naming rules of the color tags:
 

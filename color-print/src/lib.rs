@@ -17,7 +17,7 @@
 //! By default, the provided macros will replace the color tags found in the format string by ANSI
 //! hexadecimal escape codes. E.g.:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("HELLO <green>WORLD</green>")
@@ -26,7 +26,7 @@
 //!
 //! will be replaced by:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! println!("HELLO \x1b[31mWORLD\x1b[39m")
@@ -60,7 +60,7 @@
 //!
 //! ## Basic example
 //!
-//! ```
+//! ``` rust
 //! use color_print::cprintln;
 //!
 //! fn main() {
@@ -75,7 +75,7 @@
 //!
 //! So, it is also possible to close the last open tag simply with `</>`:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("Hello <green>world</>!");
@@ -87,7 +87,7 @@
 //! Multiple styles and color(s) can be combined into a single tag by separating them with the `;`
 //! semicolon character:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("This a <green;bold>green and bold text</green;bold>.");
@@ -104,7 +104,7 @@
 //! Any tag can be nested with any other, as long as the closing tags match correctly (following
 //! the basic rules of nesting for XML tags):
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("<green>This is green, <bold>then green and bold</bold>, then green again</green>");
@@ -116,11 +116,25 @@
 //! # }
 //! ```
 //!
+//! ## Unclosed tags are automatically closed at the end of the format string
+//!
+//! Tags which have not been closed manually will be closed automatically, which means that the
+//! ANSI sequences needed to go back to the original state will be added:
+//!
+//! ``` rust
+//! # use color_print::cprintln;
+//! # fn main() {
+//! // The two following lines are strictly equivalent:
+//! cprintln!("<green><bold>Hello");
+//! cprintln!("<green><bold>Hello</></>");
+//! # }
+//! ```
+//!
 //! ## How to display the chars `<` and `>` verbatim
 //!
 //! As for `{` and `}`, the chars `<` and `>` have to be doubled in order to display them verbatim:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("This is an angle bracket character: <<, and here is another one: >>");
@@ -135,7 +149,7 @@
 //!
 //! E.g., several nested `<bold>` tags will only produce one bold ANSI sequence:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
@@ -144,7 +158,7 @@
 //!
 //! will be replaced by:
 //!
-//! ```
+//! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
 //! println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
@@ -153,8 +167,6 @@
 //! //                               reset
 //! # }
 //! ```
-//!
-//! *However, there are still many improvements to be done about this!*
 //!
 //! # The feature `terminfo`
 //!
@@ -171,10 +183,14 @@
 //! #### Cons
 //!
 //! * This adds a little runtime payload;
+//! * This adds two dependencies: [`lazy_static`] and [`terminfo`];
 //! * The styles `<strike>` and `<conceal>` are not handled;
 //! * Some capabilities are not available, which may result into a longer format sequence for the
 //!   same result;
 //! * For now, the provided macros can only be used in one thread.
+//!
+//! [`lazy_static`]: https://crates.io/crates/lazy_static
+//! [`terminfo`]: https://crates.io/crates/terminfo
 //!
 //! # Naming rules of the color tags:
 //!
