@@ -28,16 +28,21 @@ pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, 
         .unwrap_or_else(|e| panic!("{}", e));
 
     // Retrieve the format string:
-    let first_arg = &args.first().expect("Format string expected").expr;
-    let format_string = if let Expr::Lit(expr_lit) = first_arg {
-        if let Lit::Str(lit_str) = &expr_lit.lit {
-            Some(lit_str.value())
-        } else {
-            None
-        }
-    } else {
-        None
-    }.expect("Format string must be a string literal");
+    let format_string = match args.first() {
+        Some(first_arg) => {
+            let first_arg = &first_arg.expr;
+            if let Expr::Lit(expr_lit) = first_arg {
+                if let Lit::Str(lit_str) = &expr_lit.lit {
+                    Some(lit_str.value())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }.expect("Format string must be a string literal")
+        },
+        None => String::new(),
+    };
 
     (args, format_string)
 }

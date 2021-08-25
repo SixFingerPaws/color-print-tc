@@ -265,10 +265,10 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
     fn format_no_arg() {
-        // TODO
-        // assert_eq!(cformat!(), "");
+        assert_eq!(cformat!(), "");
+        cprint!();
+        cprintln!();
     }
 
     #[test]
