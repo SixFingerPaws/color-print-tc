@@ -32,8 +32,7 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
                 final_format_string.push_str(s);
             }
             Node::ColorTagGroup(tag_group) => {
-                let constants = color_context.terminfo_apply_tags(tag_group)
-                    .map_err(|e| SpanError::new(e.into(), format_string_token.span()))?
+                let constants = color_context.terminfo_apply_tags(tag_group)?
                     .iter()
                     .map(|s| constant_to_token_stream(s))
                     .collect::<Vec<_>>();

@@ -22,6 +22,7 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
         ),
         |(source, (close_opt, changes))| ColorTag {
             source: Some(source),
+            span: None,
             is_close: close_opt.is_some(),
             change_set: ChangeSet::from(changes.as_ref()),
         }
@@ -63,6 +64,7 @@ mod tests {
             tag,
             ColorTag {
                 source: Some("<s>"),
+                span: None,
                 is_close: false,
                 change_set: ChangeSet::from(&[Change::Bold][..]),
             }
@@ -73,6 +75,7 @@ mod tests {
             tag,
             ColorTag {
                 source: Some("<s;y!>"),
+                span: None,
                 is_close: false,
                 change_set: ChangeSet::from(
                     &[
@@ -88,6 +91,7 @@ mod tests {
             tag,
             ColorTag {
                 source: Some("</u;y;k;B>"),
+                span: None,
                 is_close: true,
                 change_set: ChangeSet::from(
                     &[

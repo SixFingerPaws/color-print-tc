@@ -4,7 +4,9 @@
 
 use std::convert::TryFrom;
 
-use crate::error::ApplyTagError;
+use proc_macro2::Span;
+
+use crate::error::{Error, SpanError};
 
 /// Stores all the current open tags encountered in the format string.
 #[derive(Debug, PartialEq, Default)]
@@ -25,7 +27,7 @@ impl<'a> Context<'a> {
     pub fn terminfo_apply_tags(
         &mut self,
         tag_group: Vec<ColorTag<'a>>,
-    ) -> Result<Vec<String>, ApplyTagError> {
+    ) -> Result<Vec<String>, SpanError> {
         let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.terminfo_token_streams())
     }
@@ -39,7 +41,7 @@ impl<'a> Context<'a> {
     pub fn ansi_apply_tags(
         &mut self,
         tag_group: Vec<ColorTag<'a>>,
-    ) -> Result<String, ApplyTagError> {
+    ) -> Result<String, SpanError> {
         let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.ansi_string())
     }
@@ -72,15 +74,18 @@ impl<'a> Context<'a> {
     fn apply_tags_and_get_diff(
         &mut self,
         tags: Vec<ColorTag<'a>>,
-    ) -> Result<StateDiff, ApplyTagError> {
+    ) -> Result<StateDiff, SpanError> {
         let old_state = self.state();
 
         for tag in tags {
             if tag.is_close {
-                let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
+                let last_tag = self.0.last().ok_or(SpanError::new(Error::NoTagToClose, tag.span))?;
                 if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
                     let (last_src, src) = (last_tag.source.unwrap(), tag.source.unwrap());
-                    return Err(ApplyTagError::MismatchCloseTag(last_src.to_owned(), src.to_owned()));
+                    return Err(SpanError::new(
+                        Error::MismatchCloseTag(last_src.to_owned(), src.to_owned()),
+                        tag.span
+                    ));
                 }
                 self.0.pop().unwrap();
             } else {
@@ -359,14 +364,26 @@ where
 }
 
 /// A parsed color/style tag.
-#[derive(Debug, PartialEq, Default)]
+#[derive(Debug, Default)]
 pub struct ColorTag<'a> {
     /// Source of the tag in the format string.
     pub source: Option<&'a str>,
+    /// Span of the tag in the format string.
+    pub span: Option<Span>,
     /// Is it a close tag like `</red>`.
     pub is_close: bool,
     /// The changes that are implied by this tag.
     pub change_set: ChangeSet,
+}
+
+impl<'a> PartialEq for ColorTag<'a> {
+    fn eq(&self, other: &ColorTag<'a>) -> bool {
+        and!(
+            self.source == other.source,
+            self.is_close == other.is_close,
+            self.change_set == other.change_set,
+        )
+    }
 }
 
 impl<'a> ColorTag<'a> {
@@ -375,9 +392,15 @@ impl<'a> ColorTag<'a> {
     pub fn new_close() -> Self {
         ColorTag {
             source: None,
+            span: None,
             is_close: true,
             change_set: ChangeSet::default(),
         }
+    }
+
+    /// Sets the span of the tag.
+    pub fn set_span(&mut self, span: Span) {
+        self.span = Some(span);
     }
 }
 
@@ -697,9 +720,12 @@ mod tests {
         }
 
         let res = apply_tag!("</r>");
-        assert_eq!(res, Err(ApplyTagError::NoTagToClose));
+        assert_eq!(res, Err(SpanError::new(Error::NoTagToClose, None)));
         apply_tag!("<r>").unwrap();
         let res = apply_tag!("</s>");
-        assert_eq!(res, Err(ApplyTagError::MismatchCloseTag("<r>".to_owned(), "</s>".to_owned())));
+        assert_eq!(res, Err(SpanError::new(
+            Error::MismatchCloseTag("<r>".to_owned(), "</s>".to_owned()),
+            None
+        )));
     }
 }

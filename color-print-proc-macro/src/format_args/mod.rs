@@ -4,6 +4,7 @@ mod format_arg;
 
 use proc_macro::TokenStream;
 use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, LitStr, ExprLit, Token};
+use syn::spanned::Spanned;
 
 use crate::color_context::ColorTag;
 use crate::parse::color_context::one_color_tag;
@@ -12,7 +13,7 @@ use crate::error::{SpanError, Error};
 use format_arg::FormatArg;
 
 /// Retrieve the parsed arguments and the format string:
-pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), Error> {
+pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), SpanError> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     let args = parser.parse(input).map_err(|e| Error::ParseError(e.to_string()))?;
@@ -23,7 +24,8 @@ pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<Form
             if let Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) = &first_arg.expr {
                 s.to_owned()
             } else {
-                return Err(Error::MustBeStringLiteral);
+                let span = first_arg.span();
+                return Err(SpanError::new(Error::MustBeStringLiteral, Some(span)));
             }
         }
         None => util::literal_string(""),
@@ -73,11 +75,14 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
         Color(usize),
     }
 
+    macro_rules! span {
+        ($inside:expr) => { inner_span(input, lit_str, $inside) };
+    }
     macro_rules! err {
         ([$inside:expr] $($e:tt)*) => {
-            SpanError::new(Error::$($e)*, inner_span(input, lit_str, $inside))
+            SpanError::new_with_span(Error::$($e)*, span!($inside))
         };
-        ($($e:tt)*) => { SpanError::new(Error::$($e)*, lit_str.span()) };
+        ($($e:tt)*) => { SpanError::new_with_span(Error::$($e)*, lit_str.span()) };
     }
 
     let mut context = Context::Text(0);
@@ -127,9 +132,10 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
                 } else if c == '>' {
                     // Handle the end of a color code:
                     let tag_input = &input[tag_start..i + 1];
-                    let tag = one_color_tag(tag_input)
+                    let mut tag = one_color_tag(tag_input)
                         .map_err(|_| err!([tag_input] UnknownTag(tag_input.to_string())))?
                         .1;
+                    tag.set_span(span!(tag_input));
                     nb_open_tags += if tag.is_close { -1 } else { 1 };
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
                         last_tag_group.push(tag);

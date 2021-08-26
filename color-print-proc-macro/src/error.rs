@@ -9,15 +9,25 @@ pub struct SpanError {
     pub span: Option<Span>,
 }
 
-impl From<Error> for SpanError {
-    fn from(err: Error) -> SpanError {
-        SpanError { err, span: None }
+impl SpanError {
+    pub fn new_with_span(err: Error, span: Span) -> Self {
+        Self { err, span: Some(span) }
+    }
+
+    pub fn new(err: Error, span: Option<Span>) -> Self {
+        Self { err, span }
     }
 }
 
-impl SpanError {
-    pub fn new(err: Error, span: Span) -> Self {
-        Self { err, span: Some(span) }
+impl PartialEq for SpanError {
+    fn eq(&self, other: &SpanError) -> bool {
+        self.err == other.err
+    }
+}
+
+impl From<Error> for SpanError {
+    fn from(err: Error) -> SpanError {
+        SpanError { err, span: None }
     }
 }
 
@@ -37,7 +47,8 @@ pub enum Error {
     UnknownTag(String),
     UnclosedPlaceholder,
     UnclosedTag,
-    ApplyTag(ApplyTagError),
+    NoTagToClose,
+    MismatchCloseTag(String, String),
 }
 
 impl fmt::Display for Error {
@@ -46,29 +57,8 @@ impl fmt::Display for Error {
             Self::ParseError(msg) => msg.clone(),
             Self::MustBeStringLiteral => "Format string must be a string literal".to_owned(),
             Self::UnknownTag(tag) => format!("Unknown tag: {}", tag),
-            Self::ApplyTag(err) => return err.fmt(f),
             Self::UnclosedPlaceholder => "Unclosed placeholder".to_owned(),
             Self::UnclosedTag => "Unclosed color tag".to_owned(),
-        })
-    }
-}
-
-impl From<ApplyTagError> for Error {
-    fn from(err: ApplyTagError) -> Error {
-        Error::ApplyTag(err)
-    }
-}
-
-/// Errors which can occur when applying a new tag to a [context](Context).
-#[derive(Debug, PartialEq, Clone)]
-pub enum ApplyTagError {
-    NoTagToClose,
-    MismatchCloseTag(String, String),
-}
-
-impl fmt::Display for ApplyTagError {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", match self {
             Self::NoTagToClose => "No tag to close".to_owned(),
             Self::MismatchCloseTag(tag1, tag2) => {
                 format!("Mismatch close tag between {} and {}", tag1, tag2)

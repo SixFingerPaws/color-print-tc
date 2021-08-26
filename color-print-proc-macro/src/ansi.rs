@@ -28,8 +28,7 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
             }
             Node::ColorTagGroup(tag_group) => {
                 let ansi_string = color_context
-                    .ansi_apply_tags(tag_group)
-                    .map_err(|e| SpanError::new(e.into(), format_string_token.span()))?;
+                    .ansi_apply_tags(tag_group)?;
                 final_format_string.push_str(&ansi_string);
             }
         }
