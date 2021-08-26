@@ -11,7 +11,7 @@ use syn::{
 pub struct FormatArg {
     /// The argument name in the case of a named argument, e.g. `foo` inside `foo = 1 + 1`.
     pub arg_name: Option<(Ident, token::Eq)>,
-    /// The real argument to be displayed by the macro.
+    /// The real argument to be formatted by the macro.
     pub expr: Expr,
 }
 

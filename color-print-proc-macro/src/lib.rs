@@ -9,6 +9,7 @@ mod util;
 mod error;
 #[cfg(not(feature = "terminfo"))]
 mod ansi;
+#[cfg(not(feature = "terminfo"))]
 mod ansi_constants;
 mod color_context;
 mod format_args;
@@ -37,7 +38,7 @@ pub fn cprintln(input: TokenStream) -> TokenStream {
     get_macro("println", input)
 }
 
-/// Transform the given token stream by formatting color tags.
+/// Renders a whole processed macro.
 fn get_macro(macro_name: &str, input: TokenStream) -> TokenStream {
     #[cfg(not(feature = "terminfo"))]
     let format_args = crate::ansi::get_format_args(input);

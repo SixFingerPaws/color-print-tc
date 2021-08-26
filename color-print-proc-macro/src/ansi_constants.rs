@@ -1,8 +1,6 @@
 //! ANSI constants.
 
-#![allow(dead_code)]
-
-pub const RESET: u8 = 0;
+// pub const RESET: u8 = 0;
 pub const BOLD: u8 = 1;
 pub const DIM: u8 = 2;
 pub const ITALIC: u8 = 3;
@@ -19,22 +17,13 @@ pub const NO_REVERSE: u8 = 27;
 pub const NO_CONCEAL: u8 = 28;
 pub const NO_STRIKE: u8 = 29;
 pub const SET_FOREGROUND_BASE: u8 = 30;
-pub const SET_FOREGROUND: u8 = 38;
+// pub const SET_FOREGROUND: u8 = 38;
 pub const DEFAULT_FOREGROUND: u8 = 39;
 pub const SET_BACKGROUND_BASE: u8 = 40;
-pub const SET_BACKGROUND: u8 = 48;
+// pub const SET_BACKGROUND: u8 = 48;
 pub const DEFAULT_BACKGROUND: u8 = 49;
 pub const SET_BRIGHT_FOREGROUND_BASE: u8 = 90;
 pub const SET_BRIGHT_BACKGROUND_BASE: u8 = 100;
-
-pub const BLACK: u8 = 0;
-pub const RED: u8 = 1;
-pub const GREEN: u8 = 2;
-pub const YELLOW: u8 = 3;
-pub const BLUE: u8 = 4;
-pub const MAGENTA: u8 = 5;
-pub const CYAN: u8 = 6;
-pub const WHITE: u8 = 7;
 
 /// Generate an SGR ANSI sequence.
 pub fn generate_ansi_code(params: &[u8]) -> String {

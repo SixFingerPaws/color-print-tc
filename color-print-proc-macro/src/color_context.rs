@@ -1,6 +1,7 @@
-//! This module permits to determine which ANSI sequences have to be added, by saving the current
-//! tags in a "context". When a new tag is encountered, a diff between the old state and the new
-//! state is performed to determine the right ANSI sequences to add.
+//! This module permits to determine which ANSI sequences have to be added at a given position in
+//! the format string, by saving the current tags in a "context". When a new tag is encountered, a
+//! diff between the old state and the new state is performed to determine the right ANSI sequences
+//! to add.
 
 use std::convert::TryFrom;
 
@@ -17,12 +18,13 @@ impl<'a> Context<'a> {
         Self::default()
     }
 
-    /// For each given tag:
+    /// Applies a group of tags to the current context, and returns a list of the terminfo
+    /// constants (available in the `color-print` package) to be added as named arguments at the
+    /// end of the format arguments.
     ///
-    /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
-    /// last open tag.
-    /// Return a list of terminfo constants (available in the `color-print` package) to be added as
-    /// named arguements at the end of the format arguments.
+    /// For each given tag:
+    ///  - if the tag is an open tag, push it into the context;
+    ///  - if it's a valid close tag, pop the last open tag.
     #[cfg(feature = "terminfo")]
     pub fn terminfo_apply_tags(
         &mut self,
@@ -32,11 +34,12 @@ impl<'a> Context<'a> {
         Ok(state_diff.terminfo_token_streams())
     }
 
-    /// For each given tag:
+    /// Applies a group of tags to the current context, and returns the ANSI sequences to be
+    /// added into the format string.
     ///
-    /// If the tag is an open tag, push it into the context; if it's a valid close tag, pop the
-    /// last open tag.
-    /// Return the ANSI sequences to be added into the format string.
+    /// For each given tag:
+    ///  - if the tag is an open tag, push it into the context;
+    ///  - if it's a valid close tag, pop the last open tag.
     #[cfg(not(feature = "terminfo"))]
     pub fn ansi_apply_tags(
         &mut self,
@@ -46,7 +49,7 @@ impl<'a> Context<'a> {
         Ok(state_diff.ansi_string())
     }
 
-    /// Return the actual color/style state, which is the result of the changes made by each tag
+    /// Returns the actual color/style state, which is the result of the changes made by each tag
     /// sequentially.
     pub fn state(&self) -> State {
         let mut state = State::default();
@@ -80,8 +83,19 @@ impl<'a> Context<'a> {
         for tag in tags {
             if tag.is_close {
                 let last_tag = self.0.last().ok_or(SpanError::new(Error::NoTagToClose, tag.span))?;
+                // If the tag is "void" (it is a "</>" tag), we don't need to check if the change
+                // sets are matching:
                 if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
-                    let (last_src, src) = (last_tag.source.unwrap(), tag.source.unwrap());
+                    let (last_src, src) = (
+                        // We can unwrap the last tag source, because we know that all the tags
+                        // stored inside the context are *open tags*, and open tag are always taken
+                        // from the source input:
+                        last_tag.source.unwrap(),
+                        // We can unwrap the source of the tag currently being processed, because
+                        // we just checked above that the tag is not void, and non-void tags are
+                        // always taken from the source input:
+                        tag.source.unwrap()
+                    );
                     return Err(SpanError::new(
                         Error::MismatchCloseTag(last_src.to_owned(), src.to_owned()),
                         tag.span
@@ -116,7 +130,7 @@ pub struct State {
 
 /// The result of the comparison between two [`State`]s.
 ///
-/// Each field if an [`Action`], which indicatess if the given value has to be changed or left
+/// Each field is an [`Action`], which indicates if the given value has to be changed or left
 /// unchanged in order to reach the new state.
 #[derive(Debug)]
 pub struct StateDiff {
@@ -216,11 +230,7 @@ impl StateDiff {
                 push_constant!("REVERSE");
             }
             if let Action::Change(underline) = self.underline {
-                let constant = if underline {
-                    "UNDERLINE"
-                } else {
-                    "NO_UNDERLINE"
-                };
+                let constant = if underline { "UNDERLINE" } else { "NO_UNDERLINE" };
                 push_constant!(constant);
             }
             if let Action::Change(italics) = self.italics {
@@ -264,53 +274,24 @@ impl StateDiff {
             }
         }
 
-        match self.bold {
-            Action::Change(true) => push_code!(BOLD),
-            Action::Change(false) => push_code!(NO_BOLD),
-            _ => (),
+        macro_rules! handle_attr {
+            ($attr:expr, $true_val:expr, $false_val:expr) => {
+                match $attr {
+                    Action::Change(true) => push_code!($true_val),
+                    Action::Change(false) => push_code!($false_val),
+                    _ => (),
+                }
+            };
         }
 
-        match self.dim {
-            Action::Change(true) => push_code!(DIM),
-            Action::Change(false) => push_code!(NO_BOLD),
-            _ => (),
-        }
-
-        match self.underline {
-            Action::Change(true) => push_code!(UNDERLINE),
-            Action::Change(false) => push_code!(NO_UNDERLINE),
-            _ => (),
-        }
-
-        match self.italics {
-            Action::Change(true) => push_code!(ITALIC),
-            Action::Change(false) => push_code!(NO_ITALIC),
-            _ => (),
-        }
-
-        match self.blink {
-            Action::Change(true) => push_code!(BLINK),
-            Action::Change(false) => push_code!(NO_BLINK),
-            _ => (),
-        }
-
-        match self.strike {
-            Action::Change(true) => push_code!(STRIKE),
-            Action::Change(false) => push_code!(NO_STRIKE),
-            _ => (),
-        }
-
-        match self.reverse {
-            Action::Change(true) => push_code!(REVERSE),
-            Action::Change(false) => push_code!(NO_REVERSE),
-            _ => (),
-        }
-
-        match self.conceal {
-            Action::Change(true) => push_code!(CONCEAL),
-            Action::Change(false) => push_code!(NO_CONCEAL),
-            _ => (),
-        }
+        handle_attr!(self.bold, BOLD, NO_BOLD);
+        handle_attr!(self.dim, DIM, NO_BOLD);
+        handle_attr!(self.underline, UNDERLINE, NO_UNDERLINE);
+        handle_attr!(self.italics, ITALIC, NO_ITALIC);
+        handle_attr!(self.blink, BLINK, NO_BLINK);
+        handle_attr!(self.strike, STRIKE, NO_STRIKE);
+        handle_attr!(self.reverse, REVERSE, NO_REVERSE);
+        handle_attr!(self.conceal, CONCEAL, NO_CONCEAL);
 
         output
     }
@@ -345,20 +326,11 @@ where
 {
     /// Creates a new [`Action`].
     pub fn from_diff(old: Option<T>, new: Option<T>) -> Self {
-        if let Some(old_val) = old {
-            if let Some(new_val) = new {
-                if old_val == new_val {
-                    Action::Keep(old_val)
-                } else {
-                    Action::Change(new_val)
-                }
-            } else {
-                Action::Keep(old_val)
-            }
-        } else if let Some(new_val) = new {
-            Action::Change(new_val)
-        } else {
-            Action::None
+        let eq = old == new;
+        match (old, new, eq) {
+            (Some(old_val), Some(_), true) | (Some(old_val), None, _) => Action::Keep(old_val),
+            (_, Some(new_val), _) => Action::Change(new_val),
+            _ => Action::None,
         }
     }
 }
@@ -387,8 +359,8 @@ impl<'a> PartialEq for ColorTag<'a> {
 }
 
 impl<'a> ColorTag<'a> {
-    /// Creates a new close tag; used in order to auto-close unclosed tags at the end of the format
-    /// string.
+    /// Creates a new close tag; only used in order to auto-close unclosed tags at the end of the
+    /// format string.
     pub fn new_close() -> Self {
         ColorTag {
             source: None,

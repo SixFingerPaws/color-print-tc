@@ -3,6 +3,11 @@ use std::fmt;
 use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::ToTokens;
 
+/// An error with an optional span. Most errors will have a span, the only exception is on a
+/// [`ParseError`], which can occur in the [`get_args_and_format_string()`] function.
+///
+/// [`ParseError`]: Error::ParseError
+/// [`get_args_and_format_string()`]: crate::format_args::get_args_and_format_string()
 #[derive(Debug, Clone)]
 pub struct SpanError {
     pub err: Error,
@@ -10,11 +15,13 @@ pub struct SpanError {
 }
 
 impl SpanError {
+    /// Creates a new `SpanError`.
     pub fn new(err: Error, span: Option<Span>) -> Self {
         Self { err, span }
     }
 }
 
+/// Manual implementation because [`Span`] is not [`PartialEq`] and can be ignored when comparing.
 impl PartialEq for SpanError {
     fn eq(&self, other: &SpanError) -> bool {
         self.err == other.err
@@ -38,12 +45,19 @@ impl ToTokens for SpanError {
 /// All possible errors which can occur when calling one of the three public macros.
 #[derive(Debug, PartialEq, Clone)]
 pub enum Error {
+    /// Error during the initial parsing of the macro arguments.
     ParseError(String),
+    /// The first macro argument is not a string literal.
     MustBeStringLiteral,
+    /// A tag name does not exist.
     UnknownTag(String),
+    /// A "{" character has not been closed in the format string.
     UnclosedPlaceholder,
+    /// A "<" character has not been closed in the format string.
     UnclosedTag,
+    /// Trying to close a previous tag, while there are no open tag.
     NoTagToClose,
+    /// Trying to close a previous tag which does not match, like "<red>...</blue".
     MismatchCloseTag(String, String),
 }
 

@@ -12,26 +12,19 @@ use crate::util::{self, inner_span};
 use crate::error::{SpanError, Error};
 use format_arg::FormatArg;
 
-/// Retrieve the parsed arguments and the format string:
-pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), SpanError> {
+/// Retrieves the original format string and arguments given to the three public macros.
+pub fn get_args_and_format_string(input: TokenStream) -> Result<(LitStr, Punctuated<FormatArg, Comma>), SpanError> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     let args = parser.parse(input).map_err(|e| Error::ParseError(e.to_string()))?;
 
-    // Retrieve the format string:
     let format_string = match args.first() {
-        Some(first_arg) => {
-            if let Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) = &first_arg.expr {
-                s.to_owned()
-            } else {
-                let span = first_arg.span();
-                return Err(SpanError::new(Error::MustBeStringLiteral, Some(span)));
-            }
-        }
+        Some(FormatArg { expr: Expr::Lit(ExprLit { lit: Lit::Str(s), .. }), .. }) => s.to_owned(),
+        Some(bad_arg) => return Err(SpanError::new(Error::MustBeStringLiteral, Some(bad_arg.span()))),
         None => util::literal_string(""),
     };
 
-    Ok((args, format_string))
+    Ok((format_string, args))
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual
@@ -47,13 +40,9 @@ pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<Form
 /// E.g., the format string `"This is a <blue>{}<clear> idea"` will have 7 nodes:
 ///  - `Text("This is a ")`
 ///  - `Color("blue")`
-///  - `Text("")`
 ///  - `Placeholder("{}")`
-///  - `Text("")`
 ///  - `Color("clear")`
 ///  - `Text(" idea")`
-///
-/// Note: empty text nodes `Text("")` might be removed in a future version.
 #[derive(Debug)]
 pub enum Node<'a> {
     Text(&'a str),
@@ -79,9 +68,7 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
         ($inside:expr) => { inner_span(input, lit_str, $inside) };
     }
     macro_rules! err {
-        ([$inside:expr] $($e:tt)*) => {
-            SpanError::new(Error::$($e)*, Some(span!($inside)))
-        };
+        ([$inside:expr] $($e:tt)*) => { SpanError::new(Error::$($e)*, Some(span!($inside))) };
         ($($e:tt)*) => { SpanError::new(Error::$($e)*, Some(lit_str.span())) };
     }
 
@@ -95,14 +82,15 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
             Context::Text(text_start) => {
                 let mut push_text = false;
                 if c == '{' {
-                    // Handle the start of a placeholder:
+                    // The start of a placeholder:
                     context = Context::Placeholder(i);
                     push_text = true;
                 } else if c == '<' {
-                    // Handle the start of a color code:
+                    // The start of a color code:
                     context = Context::Color(i);
                     push_text = true;
                 } else if c == '>' {
+                    // Double close angle brackets ">>":
                     if let Some(idx) = close_angle_bracket_idx {
                         if i == idx + 1 {
                             context = Context::Text(i + 1);
@@ -119,24 +107,29 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
             }
             Context::Placeholder(ph_start) => {
                 if c == '{' && i == ph_start + 1 {
+                    // Double curly brackets "{{":
                     context = Context::Text(ph_start);
                 } else if c == '}' {
-                    // Handle the end of a placeholder:
+                    // The end of a placeholder:
                     nodes.push(Node::Placeholder(&input[ph_start..i + 1]));
                     context = Context::Text(i + 1);
                 }
             }
             Context::Color(tag_start) => {
                 if c == '<' && i == tag_start + 1 {
+                    // Double open angle brackets "<<":
                     context = Context::Text(tag_start + 1);
                 } else if c == '>' {
-                    // Handle the end of a color code:
+                    // The end of a color code:
                     let tag_input = &input[tag_start..i + 1];
                     let mut tag = one_color_tag(tag_input)
                         .map_err(|_| err!([tag_input] UnknownTag(tag_input.to_string())))?
                         .1;
                     tag.set_span(span!(tag_input));
                     nb_open_tags += if tag.is_close { -1 } else { 1 };
+                    // Group consecutive tags into one group, in order to improve optimization
+                    // (e.g., "<blue><green>" will be optimized by removing the useless "<blue>"
+                    // ANSI sequence):
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
                         last_tag_group.push(tag);
                     } else {
@@ -151,7 +144,9 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
     // Process the end of the string:
     match context {
         Context::Text(text_start) => {
-            nodes.push(Node::Text(&input[text_start..]));
+            if text_start != input.len() {
+                nodes.push(Node::Text(&input[text_start..]));
+            }
 
             // Auto-close remaining open tags:
             if nb_open_tags > 0 {

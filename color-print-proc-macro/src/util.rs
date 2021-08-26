@@ -23,22 +23,24 @@ pub fn ident(s: &str) -> Ident {
     Ident::new(s, Span::call_site())
 }
 
-/// Creates a new [`LitStr`] which can be tokenized.
+/// Creates a new [`struct@LitStr`] which can be tokenized.
 pub fn literal_string(s: &str) -> LitStr {
     LitStr::new(s, Span::call_site())
 }
 
-/// Considering that `input` is exactly `&input_lit_str.value()`, and `inside` is a subslice of
-/// `input`, return the subspan corresponding to the range of `inside` inside `input`.
+/// Returns the subspan corresponding to the range of `inside` inside `input`, considering that:
+///  - `input` is exactly `&input_lit_str.value()`,
+///  - `inside` is a subslice of `input`,
 ///
 /// Warning: may panic if the conditions are not met.
+/// TODO: improve safety
 pub fn inner_span<'a>(input: &'a str, input_lit_str: &LitStr, inside: &'a str) -> Span {
     let input_offset = (inside.as_ptr() as usize) - (input.as_ptr() as usize);
     let range = input_offset + 1..input_offset + inside.len() + 1;
     subspan(input_lit_str.span(), range).unwrap()
 }
 
-/// Return a subspan of the given span.
+/// Returns a subspan of the given span.
 ///
 /// TODO: the implementation is really... wtf! But i didn't find a better way to do it.
 fn subspan<R: RangeBounds<usize>>(span: Span, range: R) -> Option<Span> {

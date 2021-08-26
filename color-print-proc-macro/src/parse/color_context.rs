@@ -3,6 +3,7 @@ use std::convert::TryInto;
 use super::nom_prelude::complete::*;
 use crate::color_context::{Change, ChangeSet, ColorTag};
 
+/// Parses a color tag.
 #[rustfmt::skip]
 pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     // TODO: handle whitespace
@@ -30,6 +31,7 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
     (input)
 }
 
+/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
 #[rustfmt::skip]
 pub fn one_change<'a>(input: &'a str) -> IResult<&'a str, Change> {
     map_res(
