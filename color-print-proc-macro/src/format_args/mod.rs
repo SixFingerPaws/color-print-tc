@@ -7,7 +7,7 @@ use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, 
 
 use crate::color_context::ColorTag;
 use crate::parse::color_context::one_color_tag;
-use crate::util;
+use crate::util::{self, inner_span};
 use crate::error::{SpanError, Error};
 use format_arg::FormatArg;
 
@@ -74,6 +74,9 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
     }
 
     macro_rules! err {
+        ([$inside:expr] $($e:tt)*) => {
+            SpanError::new(Error::$($e)*, inner_span(input, lit_str, $inside))
+        };
         ($($e:tt)*) => { SpanError::new(Error::$($e)*, lit_str.span()) };
     }
 
@@ -125,7 +128,7 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
                     // Handle the end of a color code:
                     let tag_input = &input[tag_start..i + 1];
                     let tag = one_color_tag(tag_input)
-                        .map_err(|_| err!(UnknownTag(tag_input.to_string())))?
+                        .map_err(|_| err!([tag_input] UnknownTag(tag_input.to_string())))?
                         .1;
                     nb_open_tags += if tag.is_close { -1 } else { 1 };
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
@@ -154,7 +157,7 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
 
             Ok(nodes)
         }
-        Context::Placeholder(_) => Err(err!(UnclosedPlaceholder)),
-        Context::Color(_) => Err(err!(UnclosedTag)),
+        Context::Placeholder(start) => Err(err!([&input[start..]] UnclosedPlaceholder)),
+        Context::Color(start) => Err(err!([&input[start..]] UnclosedTag)),
     }
 }
