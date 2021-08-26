@@ -6,7 +6,7 @@ use crate::color_context::Context;
 use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 
 /// Common code shared between the three public macros, ANSI implementation.
-pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+pub fn get_format_args(input: TokenStream) -> TokenStream2 {
     let (args, format_string) = get_args_and_format_string(input);
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
@@ -33,11 +33,13 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
         }
     }
 
-    let mut args = args.iter().map(|arg| arg.to_token_stream());
-    args.next();
+    let args = args.iter()
+        .map(|arg| arg.to_token_stream())
+        .skip(1); // Skip the original format string
 
     let final_format_string = quote! { #final_format_string };
     let final_args = std::iter::once(final_format_string).chain(args);
 
-    final_args.collect::<Vec<_>>()
+    let expanded = quote! { #(#final_args),* };
+    expanded.into()
 }

@@ -1,13 +1,14 @@
 use proc_macro::TokenStream;
-use proc_macro2::TokenStream as TokenStream2;
+use proc_macro2::{TokenStream as TokenStream2, Span};
 use quote::{quote, ToTokens};
+use syn::LitStr;
 
 use crate::color_context::Context;
 use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 use crate::util::{constant_to_token_stream, ident};
 
 /// Common code shared between the three public macros, terminfo implementation.
-pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
+pub fn get_format_args(input: TokenStream) -> TokenStream2 {
     let (args, format_string) = get_args_and_format_string(input);
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
@@ -24,8 +25,7 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
     // The final, modified format string which will be given to a `format!()` related macro:
     let mut final_format_string = String::new();
 
-    // The return value; the first element will be replaced at the end by the final format string:
-    let mut format_args = vec![TokenStream2::new()];
+    let mut format_args = vec![];
 
     let mut current_color_idx = 0;
     let mut color_format_args: Vec<TokenStream2> = vec![];
@@ -57,7 +57,8 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
                     .map(|s| constant_to_token_stream(s))
                     .collect::<Vec<_>>();
                 for constant in constants {
-                    // Add "{}" to the format string, and add the right ANSI sequence as a format argument:
+                    // Add "{}" to the format string, and add the right ANSI sequence as a format
+                    // argument:
                     let varname = format!("__color_print__color_{}", current_color_idx);
                     final_format_string.push_str(&format!("{{{}}}", varname));
                     current_color_idx += 1;
@@ -77,10 +78,11 @@ pub fn get_format_args(input: TokenStream) -> Vec<TokenStream2> {
         panic!("Argument is never used");
     }
 
-    // Set the final, modified format string as the first argument:
-    format_args[0] = quote! { #final_format_string }.into();
-    // Add the color named arguments:
-    format_args.extend(color_format_args.into_iter());
+    let final_format_string = LitStr::new(&final_format_string, Span::call_site())
+        .to_token_stream();
+    let final_args = std::iter::once(final_format_string)
+        .chain(format_args)
+        .chain(color_format_args.into_iter());
 
-    format_args
+    (quote! { #(#final_args),* }).into()
 }

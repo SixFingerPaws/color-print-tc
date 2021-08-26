@@ -381,7 +381,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "terminfo")]
-    fn format_basic() {
+    fn terminfo_format_basic() {
         assert_eq!(cformat!("<red>Hi</red>"), format!("{}Hi{}", *RED, *CLEAR));
         assert_eq!(
             cformat!("Hi <bold>word</bold> !"),
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "terminfo")]
-    fn format_multiple() {
+    fn terminfo_format_multiple() {
         assert_eq!(
             cformat!("Hi <bold>word</bold> <red>red</red> !"),
             format!("Hi {}word{} {}red{} !", *BOLD, *CLEAR, *RED, *CLEAR)
@@ -400,7 +400,7 @@ mod tests {
 
     #[test]
     #[cfg(feature = "terminfo")]
-    fn format_auto_close_tag() {
+    fn terminfo_format_auto_close_tag() {
         assert_eq!(
             cformat!("<red>RED<blue>BLUE"),
             format!("{}RED{}BLUE{}", *RED, *BLUE, *CLEAR)

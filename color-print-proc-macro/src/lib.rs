@@ -20,23 +20,23 @@ mod terminfo;
 /// The same as `format!()`, but parses color tags.
 #[proc_macro]
 pub fn cformat(input: TokenStream) -> TokenStream {
-    get_macro(input, "format")
+    get_macro("format", input)
 }
 
 /// The same as `print!()`, but parses color tags.
 #[proc_macro]
 pub fn cprint(input: TokenStream) -> TokenStream {
-    get_macro(input, "print")
+    get_macro("print", input)
 }
 
 /// The same as `println!()`, but parses color tags.
 #[proc_macro]
 pub fn cprintln(input: TokenStream) -> TokenStream {
-    get_macro(input, "println")
+    get_macro("println", input)
 }
 
 /// Transform the given token stream by formatting color tags.
-fn get_macro(input: TokenStream, macro_name: &str) -> TokenStream {
+fn get_macro(macro_name: &str, input: TokenStream) -> TokenStream {
     #[cfg(not(feature = "terminfo"))]
     let format_args = crate::ansi::get_format_args(input);
     #[cfg(feature = "terminfo")]
@@ -44,5 +44,5 @@ fn get_macro(input: TokenStream, macro_name: &str) -> TokenStream {
 
     let macro_name = ident(macro_name);
 
-    (quote! { #macro_name!(#(#format_args),*) }).into()
+    (quote! { #macro_name!(#format_args) }).into()
 }
