@@ -27,9 +27,9 @@ will be replaced by:
 println!("HELLO \x1b[31mWORLD\x1b[39m")
 ```
 
-However it is possible to change this behaviour by activating the feature `terminfo`. Then it
-will question the `terminfo` database at runtime in order to know which sequence to write for
-each kind of styling/colorizing (see below for more detail).
+*Note*: it is possible to change this behaviour by activating the feature `terminfo`. Then it will
+question the `terminfo` database at runtime in order to know which sequence to write for each kind
+of styling/colorizing (see below for more detail).
 
 # Pros/cons of this crate
 
@@ -38,11 +38,12 @@ each kind of styling/colorizing (see below for more detail).
 * Styling is processed at compile-time, so the runtime payload is quite inexistant (unless the
   feature `terminfo` is activated);
 * Nested tags are well handled, e.g. `"<green>...<blue>...</blue>...</green>"`;
-* Almost every tag has a short name, so colorizing a word is simple: `"my <b>blue</> word"`;
-* Each provided macro can be used exactly in the same way as the standard `format!`-like
-  macros; e.g., positional arguments and named arguments can be used as usual.
 * Some optimizations are performed to avoid redundant ANSI sequences, because these
-  optimizations can be done at compile-time without impacting the runtime.
+  optimizations can be done at compile-time without impacting the runtime;
+* Almost every tag has a short name, so colorizing can be done quickly: `"my <b>blue</> word"`;
+* Each provided macro can be used exactly in the same way as the standard `format!`-like
+  macros; e.g., positional arguments and named arguments can be used as usual;
+* Fine-grained error handling.
 
 ## Cons
 
@@ -158,8 +159,8 @@ This has one pro and several cons:
 * This adds a little runtime payload;
 * This adds two dependencies: [`lazy_static`] and [`terminfo`];
 * The styles `<strike>` and `<conceal>` are not handled;
-* Some capabilities are not available, which may result into a longer format sequence for the
-  same result;
+* With `terminfo`, many styles are not resettable individually, which implies longer format
+  sequences for the same result;
 * For now, the provided macros can only be used in one thread.
 
 [`lazy_static`]: https://crates.io/crates/lazy_static
@@ -190,6 +191,9 @@ opposed to *style* tags like `<bold>`, `<italics>`...) have some common naming r
  * Finally, each bright color has also a "medium name" with an exclamation point `!`.
 
 # List of accepted color/style tags:
+
+The two first columns show which styles are supported, respectively with the default crate features
+(ANSI column), and with the feature `terminfo` being activated.
 
 | ANSI | Terminfo | Long names              | Aliases                | Shortcuts |
 | ---- | -------- | ----------------------- | ---------------------- | --------- |
