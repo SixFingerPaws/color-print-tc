@@ -80,9 +80,9 @@ pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<N
     }
     macro_rules! err {
         ([$inside:expr] $($e:tt)*) => {
-            SpanError::new_with_span(Error::$($e)*, span!($inside))
+            SpanError::new(Error::$($e)*, Some(span!($inside)))
         };
-        ($($e:tt)*) => { SpanError::new_with_span(Error::$($e)*, lit_str.span()) };
+        ($($e:tt)*) => { SpanError::new(Error::$($e)*, Some(lit_str.span())) };
     }
 
     let mut context = Context::Text(0);

@@ -10,10 +10,6 @@ pub struct SpanError {
 }
 
 impl SpanError {
-    pub fn new_with_span(err: Error, span: Span) -> Self {
-        Self { err, span: Some(span) }
-    }
-
     pub fn new(err: Error, span: Option<Span>) -> Self {
         Self { err, span }
     }
@@ -56,10 +52,10 @@ impl fmt::Display for Error {
         write!(f, "{}", match self {
             Self::ParseError(msg) => msg.clone(),
             Self::MustBeStringLiteral => "Format string must be a string literal".to_owned(),
-            Self::UnknownTag(tag) => format!("Unknown tag: {}", tag),
+            Self::UnknownTag(tag) => format!("Unknown color tag: {}", tag),
             Self::UnclosedPlaceholder => "Unclosed placeholder".to_owned(),
             Self::UnclosedTag => "Unclosed color tag".to_owned(),
-            Self::NoTagToClose => "No tag to close".to_owned(),
+            Self::NoTagToClose => "No color tag to close".to_owned(),
             Self::MismatchCloseTag(tag1, tag2) => {
                 format!("Mismatch close tag between {} and {}", tag1, tag2)
             },
