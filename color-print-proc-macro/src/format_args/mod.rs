@@ -3,37 +3,32 @@
 mod format_arg;
 
 use proc_macro::TokenStream;
-use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, Token};
+use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, LitStr, ExprLit, Token};
 
 use crate::color_context::ColorTag;
 use crate::parse::color_context::one_color_tag;
+use crate::util;
 use format_arg::FormatArg;
 
 /// Retrieve the parsed arguments and the format string:
-pub fn get_args_and_format_string(input: TokenStream) -> (Punctuated<FormatArg, Comma>, String) {
+pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), String> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input).unwrap_or_else(|e| panic!("{}", e));
+    let args = parser.parse(input).map_err(|e| e.to_string())?;
 
     // Retrieve the format string:
     let format_string = match args.first() {
         Some(first_arg) => {
-            let first_arg = &first_arg.expr;
-            if let Expr::Lit(expr_lit) = first_arg {
-                if let Lit::Str(lit_str) = &expr_lit.lit {
-                    Some(lit_str.value())
-                } else {
-                    None
-                }
+            if let Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) = &first_arg.expr {
+                s.to_owned()
             } else {
-                None
+                return Err("Format string must be a string literal".to_string());
             }
-            .expect("Format string must be a string literal")
         }
-        None => String::new(),
+        None => util::literal_string(""),
     };
 
-    (args, format_string)
+    Ok((args, format_string))
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual

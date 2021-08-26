@@ -2,10 +2,6 @@
 
 extern crate proc_macro;
 
-use proc_macro::TokenStream;
-use quote::quote;
-use crate::util::ident;
-
 #[macro_use]
 mod util;
 #[cfg(not(feature = "terminfo"))]
@@ -16,6 +12,10 @@ mod format_args;
 mod parse;
 #[cfg(feature = "terminfo")]
 mod terminfo;
+
+use proc_macro::TokenStream;
+use quote::quote;
+use util::new_error;
 
 /// The same as `format!()`, but parses color tags.
 #[proc_macro]
@@ -42,7 +42,7 @@ fn get_macro(macro_name: &str, input: TokenStream) -> TokenStream {
     #[cfg(feature = "terminfo")]
     let format_args = crate::terminfo::get_format_args(input);
 
-    let macro_name = ident(macro_name);
-
+    let format_args = format_args.unwrap_or_else(|(msg, span)| new_error(span, msg));
+    let macro_name = util::ident(macro_name);
     (quote! { #macro_name!(#format_args) }).into()
 }
