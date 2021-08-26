@@ -13,7 +13,7 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
     // placeholder for a `format!()` related macro, or a color code:
-    let format_nodes = parse_format_string(&format_string)?; // TODO: span
+    let format_nodes = parse_format_string(&format_string, &format_string_token)?;
 
     // The final, modified format string which will be given to a `format!()` related macro:
     let mut final_format_string = String::new();
