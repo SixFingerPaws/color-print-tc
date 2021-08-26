@@ -1,4 +1,4 @@
-Colorize and stylize strings at compile-time, by using a XML-like syntax.
+Colorize and stylize strings at compile-time, by using an HTML-like syntax.
 
 This library provides three macros:
 
@@ -7,7 +7,7 @@ This library provides three macros:
  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
 
 Each of them have the same syntax as `format!()`, `print!()` and `println!()` respectively, but
-they accept an additional syntax inside the format string: XML-like tags which add terminal
+they accept an additional syntax inside the format string: HTML-like tags which add terminal
 colors/styles at compile-time.
 
 *Note*: these tags are commonly named "*color tags*" in the documentation below.
@@ -91,7 +91,7 @@ is useless (in such a case, only the last one is taken into account).
 ## Nesting tags
 
 Any tag can be nested with any other, as long as the closing tags match correctly (following
-the basic rules of nesting for XML tags):
+the basic rules of nesting for HTML tags):
 
 ``` rust
 cprintln!("<green>This is green, <bold>then green and bold</bold>, then green again</green>");
