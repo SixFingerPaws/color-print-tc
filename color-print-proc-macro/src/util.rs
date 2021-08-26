@@ -1,9 +1,9 @@
 #[cfg(feature = "terminfo")]
 use {
     proc_macro2::TokenStream as TokenStream2,
-    proc_macro2::{Ident, Span},
     quote::quote,
 };
+use proc_macro2::{Ident, Span};
 
 /// Joins the arguments with `&&` operators.
 macro_rules! and {
@@ -21,7 +21,6 @@ macro_rules! or {
 }
 
 /// Creates a new [`Ident`] which can be tokenized.
-#[cfg(feature = "terminfo")]
 pub fn ident(s: &str) -> Ident {
     Ident::new(s, Span::call_site())
 }
