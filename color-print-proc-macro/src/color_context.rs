@@ -3,7 +3,8 @@
 //! state is performed to determine the right ANSI sequences to add.
 
 use std::convert::TryFrom;
-use std::fmt;
+
+use crate::error::ApplyTagError;
 
 /// Stores all the current open tags encountered in the format string.
 #[derive(Debug, PartialEq, Default)]
@@ -78,7 +79,8 @@ impl<'a> Context<'a> {
             if tag.is_close {
                 let last_tag = self.0.last().ok_or(ApplyTagError::NoTagToClose)?;
                 if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
-                    return Err(ApplyTagError::MismatchCloseTag);
+                    let (last_src, src) = (last_tag.source.unwrap(), tag.source.unwrap());
+                    return Err(ApplyTagError::MismatchCloseTag(last_src.to_owned(), src.to_owned()));
                 }
                 self.0.pop().unwrap();
             } else {
@@ -88,22 +90,6 @@ impl<'a> Context<'a> {
 
         let new_state = self.state();
         Ok(StateDiff::from_diff(&old_state, &new_state))
-    }
-}
-
-/// Errors which can occur when applying a new tag to a [context](Context).
-#[derive(Debug, PartialEq)]
-pub enum ApplyTagError {
-    NoTagToClose,
-    MismatchCloseTag,
-}
-
-impl fmt::Display for ApplyTagError {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", match self {
-            Self::NoTagToClose => "No tag to close",
-            Self::MismatchCloseTag => "Mismatch close tag",
-        })
     }
 }
 
@@ -714,6 +700,6 @@ mod tests {
         assert_eq!(res, Err(ApplyTagError::NoTagToClose));
         apply_tag!("<r>").unwrap();
         let res = apply_tag!("</s>");
-        assert_eq!(res, Err(ApplyTagError::MismatchCloseTag));
+        assert_eq!(res, Err(ApplyTagError::MismatchCloseTag("<r>".to_owned(), "</s>".to_owned())));
     }
 }

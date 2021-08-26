@@ -1,21 +1,21 @@
 use proc_macro::TokenStream;
-use proc_macro2::{TokenStream as TokenStream2, Span};
+use proc_macro2::TokenStream as TokenStream2;
 use quote::{quote, ToTokens};
 use syn::LitStr;
 
 use crate::color_context::Context;
 use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 use crate::util;
+use crate::error::SpanError;
 
 /// Common code shared between the three public macros, terminfo implementation.
-pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, (String, Option<Span>)> {
-    let (args, format_string_token) = get_args_and_format_string(input).map_err(|e| (e, None))?;
+pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
+    let (args, format_string_token) = get_args_and_format_string(input)?;
     let format_string = format_string_token.value();
 
     // Split the format string into a list of nodes; each node is either a string literal (text), a
     // placeholder for a `format!()` related macro, or a color code:
-    let format_nodes = parse_format_string(&format_string)
-        .map_err(|e| (e, Some(format_string_token.span())))?;
+    let format_nodes = parse_format_string(&format_string)?; // TODO: span
 
     // The final, modified format string which will be given to a `format!()` related macro:
     let mut final_format_string = String::new();
@@ -33,7 +33,7 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, (String, Opti
             }
             Node::ColorTagGroup(tag_group) => {
                 let constants = color_context.terminfo_apply_tags(tag_group)
-                    .map_err(|e| (e.to_string(), Some(format_string_token.span())))?
+                    .map_err(|e| SpanError::new(e.into(), format_string_token.span()))?
                     .iter()
                     .map(|s| constant_to_token_stream(s))
                     .collect::<Vec<_>>();

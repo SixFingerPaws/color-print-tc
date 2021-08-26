@@ -8,13 +8,14 @@ use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, 
 use crate::color_context::ColorTag;
 use crate::parse::color_context::one_color_tag;
 use crate::util;
+use crate::error::Error;
 use format_arg::FormatArg;
 
 /// Retrieve the parsed arguments and the format string:
-pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), String> {
+pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<FormatArg, Comma>, LitStr), Error> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input).map_err(|e| e.to_string())?;
+    let args = parser.parse(input).map_err(|e| Error::ParseError(e.to_string()))?;
 
     // Retrieve the format string:
     let format_string = match args.first() {
@@ -22,7 +23,7 @@ pub fn get_args_and_format_string(input: TokenStream) -> Result<(Punctuated<Form
             if let Expr::Lit(ExprLit { lit: Lit::Str(s), .. }) = &first_arg.expr {
                 s.to_owned()
             } else {
-                return Err("Format string must be a string literal".to_string());
+                return Err(Error::MustBeStringLiteral);
             }
         }
         None => util::literal_string(""),
@@ -60,7 +61,7 @@ pub enum Node<'a> {
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
 /// codes like `"<red>"`, `"<blue,bold>"`.
-pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
+pub fn parse_format_string(input: &str) -> Result<Vec<Node>, Error> {
     /// Representation of the parsing context. Each variant's argument is the start offset of the
     /// given parse context.
     enum Context {
@@ -120,7 +121,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
                     // Handle the end of a color code:
                     let tag_input = &input[tag_start..i + 1];
                     let tag = one_color_tag(tag_input)
-                        .map_err(|_| format!("Unknown tag '{}'", &tag_input))?
+                        .map_err(|_| Error::UnknownTag(tag_input.to_string()))?
                         .1;
                     nb_open_tags += if tag.is_close { -1 } else { 1 };
                     if let Some(Node::ColorTagGroup(last_tag_group)) = nodes.last_mut() {
@@ -149,7 +150,7 @@ pub fn parse_format_string(input: &str) -> Result<Vec<Node>, String> {
 
             Ok(nodes)
         }
-        Context::Placeholder(_) => Err("Format string: unclosed placeholder".to_owned()),
-        Context::Color(_) => Err("Format string: unclosed color tag".to_owned()),
+        Context::Placeholder(_) => Err(Error::UnclosedPlaceholder),
+        Context::Color(_) => Err(Error::UnclosedTag),
     }
 }
