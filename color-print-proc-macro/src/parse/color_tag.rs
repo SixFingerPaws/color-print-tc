@@ -65,7 +65,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::color_context::{BaseColor, Color, Intensity};
+    use crate::color_context::{BaseColor, Color16, Intensity};
 
     macro_rules! tag {
         ($source:expr, $is_close:expr, $($changes:expr),*) => {
@@ -85,7 +85,7 @@ mod tests {
     }
     macro_rules! color {
         ($base_color:ident, $intensity:ident) => {
-            Color::new(BaseColor::$base_color, Intensity::$intensity)
+            Color16::new(BaseColor::$base_color, Intensity::$intensity)
         }
     }
 

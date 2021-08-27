@@ -61,11 +61,11 @@ impl<'a> Context<'a> {
     pub fn state(&self) -> State {
         let mut state = State::default();
         for tag in &self.0 {
-            if let Some(color) = tag.change_set.foreground {
-                state.foreground = ExtColor::Color(color);
+            if let Some(ref color) = tag.change_set.foreground {
+                state.foreground = ExtColor::Color(color.clone());
             }
-            if let Some(color) = tag.change_set.background {
-                state.background = ExtColor::Color(color);
+            if let Some(ref color) = tag.change_set.background {
+                state.background = ExtColor::Color(color.clone());
             }
             state.bold |= tag.change_set.bold;
             state.dim |= tag.change_set.dim;
@@ -155,8 +155,8 @@ impl StateDiff {
     /// Creates a new [`StateDiff`] by comparing two [`State`]s.
     pub fn from_diff(old: &State, new: &State) -> Self {
         StateDiff {
-            foreground: Action::from_diff(Some(old.foreground), Some(new.foreground)),
-            background: Action::from_diff(Some(old.background), Some(new.background)),
+            foreground: Action::from_diff(Some(old.foreground.clone()), Some(new.foreground.clone())),
+            background: Action::from_diff(Some(old.background.clone()), Some(new.background.clone())),
             bold: Action::from_diff(Some(old.bold), Some(new.bold)),
             dim: Action::from_diff(Some(old.dim), Some(new.dim)),
             underline: Action::from_diff(Some(old.underline), Some(new.underline)),
@@ -216,10 +216,10 @@ impl StateDiff {
                 push_constant!("REVERSE");
             }
         } else {
-            if let Action::Change(ExtColor::Color(color)) = self.foreground {
+            if let Action::Change(ExtColor::Color(ref color)) = self.foreground {
                 push_constant!(color.terminfo_constant(true));
             }
-            if let Action::Change(ExtColor::Color(color)) = self.background {
+            if let Action::Change(ExtColor::Color(ref color)) = self.background {
                 push_constant!(color.terminfo_constant(false));
             }
             if let Action::Change(true) = self.bold {
@@ -259,7 +259,7 @@ impl StateDiff {
             ($($codes:expr),*) => { output.push_str(&generate_ansi_code(&[$($codes),*])) };
         }
 
-        if let Action::Change(ext_color) = self.foreground {
+        if let Action::Change(ref ext_color) = self.foreground {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_FOREGROUND),
                 ExtColor::Color(color) => match color.intensity {
@@ -273,7 +273,7 @@ impl StateDiff {
             }
         }
 
-        if let Action::Change(ext_color) = self.background {
+        if let Action::Change(ref ext_color) = self.background {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_BACKGROUND),
                 ExtColor::Color(color) => match color.intensity {
@@ -393,9 +393,9 @@ impl<'a> ColorTag<'a> {
 #[derive(Debug, PartialEq, Default)]
 pub struct ChangeSet {
     /// If it is `Some`, then the foreground color has to be changed.
-    pub foreground: Option<Color>,
+    pub foreground: Option<Color16>,
     /// If it is `Some`, then the background color has to be changed.
-    pub background: Option<Color>,
+    pub background: Option<Color16>,
     /// If it is `true`, then the bold attribute has to be set (or unset for a close tag).
     pub bold: bool,
     /// If it is `true`, then the dim attribute has to be set (or unset for a close tag).
@@ -437,8 +437,8 @@ impl From<&[Change]> for ChangeSet {
         let mut change_set = ChangeSet::default();
         for change in changes {
             match change {
-                Change::Foreground(color) => change_set.foreground = Some(*color),
-                Change::Background(color) => change_set.background = Some(*color),
+                Change::Foreground(color) => change_set.foreground = Some(color.clone()),
+                Change::Background(color) => change_set.background = Some(color.clone()),
                 Change::Bold => change_set.bold = true,
                 Change::Dim => change_set.dim = true,
                 Change::Underline => change_set.underline = true,
@@ -455,10 +455,10 @@ impl From<&[Change]> for ChangeSet {
 
 /// A single change to be done inside a tag. Tags with multiple keywords like `<red;bold>` will
 /// have multiple [`Change`]s.
-#[derive(Debug, PartialEq, Copy, Clone)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum Change {
-    Foreground(Color),
-    Background(Color),
+    Foreground(Color16),
+    Background(Color16),
     Bold,
     Dim,
     Underline,
@@ -477,7 +477,7 @@ impl TryFrom<&str> for Change {
     fn try_from(input: &str) -> Result<Self, Self::Error> {
         macro_rules! color {
             ($kind:ident $intensity:ident $base_color:ident) => {
-                Ok(Change::$kind(Color::new(
+                Ok(Change::$kind(Color16::new(
                     BaseColor::$base_color,
                     Intensity::$intensity,
                 )))
@@ -536,10 +536,10 @@ impl TryFrom<&str> for Change {
 }
 
 /// An "extended" color, which can be either a real color or the "normal", default color.
-#[derive(Debug, PartialEq, Copy, Clone)]
+#[derive(Debug, PartialEq, Clone)]
 pub enum ExtColor {
     Normal,
-    Color(Color),
+    Color(Color16),
 }
 
 impl Default for ExtColor {
@@ -549,13 +549,13 @@ impl Default for ExtColor {
 }
 
 /// A terminal color.
-#[derive(Debug, PartialEq, Copy, Clone)]
-pub struct Color {
+#[derive(Debug, PartialEq, Clone)]
+pub struct Color16 {
     base: BaseColor,
     intensity: Intensity,
 }
 
-impl Color {
+impl Color16 {
     pub fn new(base: BaseColor, intensity: Intensity) -> Self {
         Self { base, intensity }
     }
@@ -616,7 +616,7 @@ impl BaseColor {
         }
     }
 
-    /// Used to generate terminfo constants, see [`Color::terminfo_constant()`].
+    /// Used to generate terminfo constants, see [`Color16::terminfo_constant()`].
     #[cfg(feature = "terminfo")]
     pub fn uppercase_str(&self) -> &'static str {
         match self {
