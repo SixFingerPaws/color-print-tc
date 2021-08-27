@@ -82,7 +82,7 @@ impl<'a> Context<'a> {
 
         for tag in tags {
             if tag.is_close {
-                let last_tag = self.0.last().ok_or(SpanError::new(Error::NoTagToClose, tag.span))?;
+                let last_tag = self.0.last().ok_or_else(|| SpanError::new(Error::NoTagToClose, tag.span))?;
                 // If the tag is "void" (it is a "</>" tag), we don't need to check if the change
                 // sets are matching:
                 if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {

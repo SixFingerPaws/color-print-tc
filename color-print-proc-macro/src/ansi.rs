@@ -43,5 +43,5 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
         .skip(1); // Skip the original format string
     let final_args = std::iter::once(final_format_string).chain(args);
 
-    Ok(quote! { #(#final_args),* }.into())
+    Ok(quote! { #(#final_args),* })
 }

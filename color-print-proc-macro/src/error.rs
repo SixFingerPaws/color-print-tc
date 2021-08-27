@@ -4,9 +4,8 @@ use proc_macro2::{Span, TokenStream as TokenStream2};
 use quote::ToTokens;
 
 /// An error with an optional span. Most errors will have a span, the only exception is on a
-/// [`ParseError`], which can occur in the [`get_args_and_format_string()`] function.
+/// [`Error::Parse`], which can occur in the [`get_args_and_format_string()`] function.
 ///
-/// [`ParseError`]: Error::ParseError
 /// [`get_args_and_format_string()`]: crate::format_args::get_args_and_format_string()
 #[derive(Debug, Clone)]
 pub struct SpanError {
@@ -36,7 +35,7 @@ impl From<Error> for SpanError {
 
 impl ToTokens for SpanError {
     fn to_tokens(&self, tokens: &mut TokenStream2) {
-        let span = self.span.unwrap_or_else(|| Span::call_site());
+        let span = self.span.unwrap_or_else(Span::call_site);
         let token_stream_err = syn::Error::new(span, self.err.clone()).to_compile_error();
         token_stream_err.to_tokens(tokens);
     }
@@ -46,7 +45,7 @@ impl ToTokens for SpanError {
 #[derive(Debug, PartialEq, Clone)]
 pub enum Error {
     /// Error during the initial parsing of the macro arguments.
-    ParseError(String),
+    Parse(String),
     /// The first macro argument is not a string literal.
     MustBeStringLiteral,
     /// A tag name does not exist.
@@ -64,7 +63,7 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", match self {
-            Self::ParseError(msg) => msg.clone(),
+            Self::Parse(msg) => msg.clone(),
             Self::MustBeStringLiteral => "Format string must be a string literal".to_owned(),
             Self::UnknownTag(tag) => format!("Unknown color tag: {}", tag),
             Self::UnclosedPlaceholder => "Unclosed placeholder".to_owned(),

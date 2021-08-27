@@ -16,7 +16,7 @@ use format_arg::FormatArg;
 pub fn get_args_and_format_string(input: TokenStream) -> Result<(LitStr, Punctuated<FormatArg, Comma>), SpanError> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input).map_err(|e| Error::ParseError(e.to_string()))?;
+    let args = parser.parse(input).map_err(|e| Error::Parse(e.to_string()))?;
 
     let format_string = match args.first() {
         Some(FormatArg { expr: Expr::Lit(ExprLit { lit: Lit::Str(s), .. }), .. }) => s.to_owned(),
