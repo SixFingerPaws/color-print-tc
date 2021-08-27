@@ -2,7 +2,7 @@ use std::convert::TryInto;
 
 use super::nom_prelude::complete::*;
 use super::{Parser, Input, ParseResult};
-use crate::color_context::{Change, ChangeSet, Color, Color256, ColorTag};
+use crate::color_context::{Change, ChangeSet, Color, Color256, ColorRgb, ColorTag};
 
 /// Parses a color tag.
 #[rustfmt::skip]
@@ -44,6 +44,7 @@ pub fn one_change<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
         alt((
             one_change_string,
             one_change_color256,
+            one_change_color_rgb,
         ))
     )
     (input)
@@ -61,7 +62,7 @@ pub fn one_change_string<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
     (input)
 }
 
-/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
+/// Parses a 256-color color.
 #[rustfmt::skip]
 pub fn one_change_color256<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
     alt((
@@ -74,6 +75,36 @@ pub fn one_change_color256<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
             |n| Change::Background(Color::Color256(Color256(n)))
         ),
     ))
+    (input)
+}
+
+/// Parses an RGB color.
+#[rustfmt::skip]
+pub fn one_change_color_rgb<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
+    map(
+        pair(
+            alt((
+                map(tag("rgb"), |_| true),
+                map(tag("RGB"), |_| false),
+            )),
+            delimited(
+                spaced(tag("(")),
+                tuple((
+                    u8,
+                    spaced(tag(",")),
+                    u8,
+                    spaced(tag(",")),
+                    u8,
+                )),
+                spaced(tag(")")),
+            ),
+        ),
+        |(fg, (r, _, g, _, b))| if fg {
+            Change::Foreground(Color::Rgb(ColorRgb { r, g, b }))
+        } else {
+            Change::Background(Color::Rgb(ColorRgb { r, g, b }))
+        }
+    )
     (input)
 }
 
@@ -162,6 +193,24 @@ mod tests {
         assert_eq!(tag, open_tag!("<fg-48>", [Change::Foreground(Color::Color256(Color256(48)))]));
         let tag = one_color_tag("<bg-48>").unwrap().1;
         assert_eq!(tag, open_tag!("<bg-48>", [Change::Background(Color::Color256(Color256(48)))]));
+    }
+
+    #[test]
+    fn parse_color_rgb() {
+        let tag = one_color_tag("<rgb(1,2,3)>").unwrap().1;
+        assert_eq!(tag, open_tag!("<rgb(1,2,3)>", [
+            Change::Foreground(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+        ]));
+
+        let tag = one_color_tag("<RGB(1,2,3)>").unwrap().1;
+        assert_eq!(tag, open_tag!("<RGB(1,2,3)>", [
+            Change::Background(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+        ]));
+
+        let tag = one_color_tag("<rgb( 1 , 2 , 3  )>").unwrap().1;
+        assert_eq!(tag, open_tag!("<rgb( 1 , 2 , 3  )>", [
+            Change::Foreground(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+        ]));
     }
 
     #[test]

@@ -273,6 +273,9 @@ impl StateDiff {
                 ExtColor::Color(Color::Color256(color)) => {
                     push_code!(SET_FOREGROUND, 5, color.0);
                 },
+                ExtColor::Color(Color::Rgb(color)) => {
+                    push_code!(SET_FOREGROUND, 2, color.r, color.g, color.b);
+                },
             }
         }
 
@@ -289,6 +292,9 @@ impl StateDiff {
                 },
                 ExtColor::Color(Color::Color256(color)) => {
                     push_code!(SET_BACKGROUND, 5, color.0);
+                },
+                ExtColor::Color(Color::Rgb(color)) => {
+                    push_code!(SET_BACKGROUND, 2, color.r, color.g, color.b);
                 },
             }
         }
@@ -560,7 +566,7 @@ impl Default for ExtColor {
 pub enum Color {
     Color16(Color16),
     Color256(Color256),
-    // Rgb(ColorRgb),
+    Rgb(ColorRgb),
 }
 
 /// A terminal color.
@@ -650,6 +656,14 @@ impl BaseColor {
 /// A color in the 256-color palette.
 #[derive(Debug, PartialEq, Clone)]
 pub struct Color256(pub u8);
+
+/// An RGB color.
+#[derive(Debug, PartialEq, Clone)]
+pub struct ColorRgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
 
 #[cfg(test)]
 mod tests {
