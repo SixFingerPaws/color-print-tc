@@ -37,7 +37,7 @@ pub fn get_cstr(input: TokenStream) -> Result<TokenStream2, SpanError> {
     let format_string = format_string_token.value();
 
     if args.len() > 1 {
-        return Err(SpanError::new(Error::CstrTooManyArgs, None));
+        return Err(SpanError::new(Error::TooManyArgs, None));
     }
 
     // Split the format string into a list of nodes; each node is either a string literal (text),

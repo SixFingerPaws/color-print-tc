@@ -46,6 +46,16 @@ impl<'a> Context<'a> {
         Ok(state_diff.ansi_string())
     }
 
+    /// Applies a group of tags to the current context, with no return on success. Used by the
+    /// macro [`untagged!()`].
+    ///
+    /// For each given tag:
+    ///  - if the tag is an open tag, push it into the context;
+    ///  - if it's a valid close tag, pop the last open tag.
+    pub fn apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<(), SpanError> {
+        self.apply_tags_and_get_diff(tag_group).map(|_| ())
+    }
+
     /// Returns the actual color/style state, which is the result of the changes made by each tag
     /// sequentially.
     pub fn state(&self) -> State {

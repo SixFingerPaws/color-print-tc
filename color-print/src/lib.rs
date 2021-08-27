@@ -6,6 +6,7 @@
 //!  - `cprint!(<FORMAT_STRING> [, ARGS...])`
 //!  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
 //!  - `cstr!(<FORMAT_STRING>)`
+//!  - `untagged!(<FORMAT_STRING>)`
 //!
 //! [`cformat!()`], [`cprint!()`], and [`cprintln!()`] have the same syntax as `format!()`,
 //! `print!()` and `println!()` respectively, but they accept an additional syntax inside the
@@ -13,8 +14,10 @@
 //!
 //! *Note*: these tags are commonly named "*color tags*" in the documentation below.
 //!
-//! [`cstr!()`] will only transform the given string literal into another string literal, without
+//! [`cstr!()`] only transforms the given string literal into another string literal, without
 //! formatting anything else than the colors tag.
+//!
+//! [`untagged!()`] removes all the color tags found in the given string literal.
 //!
 //! ## What does it do ?
 //!
@@ -269,7 +272,7 @@
 //! |  X   |  X       | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
 //! |  X   |  X       | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
 
-pub use color_print_proc_macro::{cformat, cprint, cprintln};
+pub use color_print_proc_macro::{cformat, cprint, cprintln, untagged};
 #[cfg(not(feature = "terminfo"))]
 pub use color_print_proc_macro::cstr;
 
@@ -422,5 +425,15 @@ mod tests {
             cformat!("<red>RED<em>BOLD"),
             format!("{}RED{}BOLD{}", *RED, *BOLD, *CLEAR)
         );
+    }
+
+    #[test]
+    fn untagged() {
+        assert_eq!(untagged!(""), "");
+        assert_eq!(untagged!("hi"), "hi");
+        assert_eq!(untagged!("<red>hi"), "hi");
+        assert_eq!(untagged!("<red>hi</>"), "hi");
+        assert_eq!(untagged!("<red>hi <em; blue>all"), "hi all");
+        assert_eq!(untagged!("<red>hi <em>all</></>"), "hi all");
     }
 }

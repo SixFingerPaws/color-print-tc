@@ -16,6 +16,7 @@ mod format_args;
 mod parse;
 #[cfg(feature = "terminfo")]
 mod terminfo;
+mod untagged;
 
 use proc_macro::TokenStream;
 use quote::{quote, ToTokens};
@@ -84,7 +85,9 @@ pub fn cprintln(input: TokenStream) -> TokenStream {
     get_macro("println", input)
 }
 
-/// Parses and transforms a string literal, without formatting with `format!`-like placeholders.
+/// Colorizes a string literal, without formatting the `format!`-like placeholders.
+///
+/// Accepts only one argument.
 ///
 /// #### Example
 ///
@@ -97,6 +100,24 @@ pub fn cprintln(input: TokenStream) -> TokenStream {
 #[proc_macro]
 pub fn cstr(input: TokenStream) -> TokenStream {
     crate::ansi::get_cstr(input)
+        .unwrap_or_else(|err| err.to_token_stream())
+        .into()
+}
+
+/// Removes all the color tags from the given string literal.
+///
+/// Accepts only one argument.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::untagged;
+/// let s: &str = untagged!("A <g>normal</> word");
+/// assert_eq!(s, "A normal word");
+/// ```
+#[proc_macro]
+pub fn untagged(input: TokenStream) -> TokenStream {
+    crate::untagged::get_untagged(input)
         .unwrap_or_else(|err| err.to_token_stream())
         .into()
 }

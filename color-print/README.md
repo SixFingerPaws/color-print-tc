@@ -6,6 +6,7 @@ This library provides the following macros:
  - `cprint!(<FORMAT_STRING> [, ARGS...])`
  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
  - `cstr!(<FORMAT_STRING>)`
+ - `untagged!(<FORMAT_STRING>)`
 
 [`cformat!()`], [`cprint!()`], and [`cprintln!()`] have the same syntax as `format!()`, `print!()`
 and `println!()` respectively, but they accept an additional syntax inside the format string:
@@ -13,8 +14,10 @@ HTML-like tags which add terminal colors/styles at compile-time.
 
 *Note*: these tags are commonly named "*color tags*" in the documentation below.
 
-[`cstr!()`] will only transform the given string literal into another string literal, without
-formatting anything else than the colors tag.
+[`cstr!()`] only transforms the given string literal into another string literal, without formatting
+anything else than the colors tag.
+
+[`untagged!()`] removes all the color tags found in the given string literal.
 
 ## What does it do ?
 
