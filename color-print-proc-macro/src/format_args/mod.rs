@@ -10,7 +10,7 @@ use syn::{
 
 use crate::color_context::ColorTag;
 use crate::error::{Error, SpanError};
-use crate::parse::color_context::one_color_tag;
+use crate::parse::color_tag::one_color_tag;
 use crate::util::{self, inner_span};
 use format_arg::FormatArg;
 
