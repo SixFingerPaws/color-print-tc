@@ -4,9 +4,9 @@ use quote::{quote, ToTokens};
 use syn::LitStr;
 
 use crate::color_context::Context;
+use crate::error::SpanError;
 use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 use crate::util;
-use crate::error::SpanError;
 
 /// Common code shared between the three public macros, terminfo implementation.
 pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
@@ -36,7 +36,8 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
                 final_format_string.push_str(s);
             }
             Node::ColorTagGroup(tag_group) => {
-                let constants = color_context.terminfo_apply_tags(tag_group)?
+                let constants = color_context
+                    .terminfo_apply_tags(tag_group)?
                     .iter()
                     .map(|s| constant_to_token_stream(s))
                     .collect::<Vec<_>>();
@@ -56,8 +57,8 @@ pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {
 
     // Group all the final arguments into a single iterator:
     let format_string_span = format_string_token.span();
-    let final_format_string = LitStr::new(&final_format_string, format_string_span)
-        .to_token_stream();
+    let final_format_string =
+        LitStr::new(&final_format_string, format_string_span).to_token_stream();
     let final_args = std::iter::once(final_format_string)
         .chain(args.iter().map(|arg| arg.to_token_stream()).skip(1))
         .chain(color_format_args.into_iter());

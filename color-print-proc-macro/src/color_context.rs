@@ -41,10 +41,7 @@ impl<'a> Context<'a> {
     ///  - if the tag is an open tag, push it into the context;
     ///  - if it's a valid close tag, pop the last open tag.
     #[cfg(not(feature = "terminfo"))]
-    pub fn ansi_apply_tags(
-        &mut self,
-        tag_group: Vec<ColorTag<'a>>,
-    ) -> Result<String, SpanError> {
+    pub fn ansi_apply_tags(&mut self, tag_group: Vec<ColorTag<'a>>) -> Result<String, SpanError> {
         let state_diff = self.apply_tags_and_get_diff(tag_group)?;
         Ok(state_diff.ansi_string())
     }
@@ -74,15 +71,13 @@ impl<'a> Context<'a> {
 
     #[allow(rustdoc::broken_intra_doc_links)]
     /// Common code betwwen [Self::terminfo_apply_tag()] and [Self::ansi_apply_tag()].
-    fn apply_tags_and_get_diff(
-        &mut self,
-        tags: Vec<ColorTag<'a>>,
-    ) -> Result<StateDiff, SpanError> {
+    fn apply_tags_and_get_diff(&mut self, tags: Vec<ColorTag<'a>>) -> Result<StateDiff, SpanError> {
         let old_state = self.state();
 
         for tag in tags {
             if tag.is_close {
-                let last_tag = self.0.last().ok_or_else(|| SpanError::new(Error::NoTagToClose, tag.span))?;
+                let last_tag = self.0.last()
+                    .ok_or_else(|| SpanError::new(Error::NoTagToClose, tag.span))?;
                 // If the tag is "void" (it is a "</>" tag), we don't need to check if the change
                 // sets are matching:
                 if !tag.change_set.is_void() && last_tag.change_set != tag.change_set {
@@ -94,11 +89,11 @@ impl<'a> Context<'a> {
                         // We can unwrap the source of the tag currently being processed, because
                         // we just checked above that the tag is not void, and non-void tags are
                         // always taken from the source input:
-                        tag.source.unwrap()
+                        tag.source.unwrap(),
                     );
                     return Err(SpanError::new(
                         Error::MismatchCloseTag(last_src.to_owned(), src.to_owned()),
-                        tag.span
+                        tag.span,
                     ));
                 }
                 self.0.pop().unwrap();
@@ -258,8 +253,12 @@ impl StateDiff {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_FOREGROUND),
                 ExtColor::Color(color) => match color.intensity {
-                    Intensity::Normal => push_code!(SET_FOREGROUND_BASE + color.base.index()),
-                    Intensity::Bright => push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base.index()),
+                    Intensity::Normal => {
+                        push_code!(SET_FOREGROUND_BASE + color.base.index())
+                    }
+                    Intensity::Bright => {
+                        push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base.index())
+                    }
                 },
             }
         }
@@ -268,8 +267,12 @@ impl StateDiff {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_BACKGROUND),
                 ExtColor::Color(color) => match color.intensity {
-                    Intensity::Normal => push_code!(SET_BACKGROUND_BASE + color.base.index()),
-                    Intensity::Bright => push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base.index()),
+                    Intensity::Normal => {
+                        push_code!(SET_BACKGROUND_BASE + color.base.index())
+                    }
+                    Intensity::Bright => {
+                        push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base.index())
+                    }
                 },
             }
         }
@@ -695,9 +698,12 @@ mod tests {
         assert_eq!(res, Err(SpanError::new(Error::NoTagToClose, None)));
         apply_tag!("<r>").unwrap();
         let res = apply_tag!("</s>");
-        assert_eq!(res, Err(SpanError::new(
-            Error::MismatchCloseTag("<r>".to_owned(), "</s>".to_owned()),
-            None
-        )));
+        assert_eq!(
+            res,
+            Err(SpanError::new(
+                Error::MismatchCloseTag("<r>".to_owned(), "</s>".to_owned()),
+                None
+            ))
+        );
     }
 }

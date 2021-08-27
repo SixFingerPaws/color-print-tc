@@ -62,7 +62,7 @@ pub enum Error {
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}", match self {
+        let msg = match self {
             Self::Parse(msg) => msg.clone(),
             Self::MustBeStringLiteral => "Format string must be a string literal".to_owned(),
             Self::UnknownTag(tag) => format!("Unknown color tag: {}", tag),
@@ -71,7 +71,8 @@ impl fmt::Display for Error {
             Self::NoTagToClose => "No color tag to close".to_owned(),
             Self::MismatchCloseTag(tag1, tag2) => {
                 format!("Mismatch close tag between {} and {}", tag1, tag2)
-            },
-        })
+            }
+        };
+        write!(f, "{}", msg)
     }
 }

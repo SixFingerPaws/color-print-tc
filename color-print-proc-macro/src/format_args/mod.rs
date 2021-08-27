@@ -3,24 +3,40 @@
 mod format_arg;
 
 use proc_macro::TokenStream;
-use syn::{self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, Lit, LitStr, ExprLit, Token};
 use syn::spanned::Spanned;
+use syn::{
+    self, parse::Parser, punctuated::Punctuated, token::Comma, Expr, ExprLit, Lit, LitStr, Token,
+};
 
 use crate::color_context::ColorTag;
+use crate::error::{Error, SpanError};
 use crate::parse::color_context::one_color_tag;
 use crate::util::{self, inner_span};
-use crate::error::{SpanError, Error};
 use format_arg::FormatArg;
 
 /// Retrieves the original format string and arguments given to the three public macros.
-pub fn get_args_and_format_string(input: TokenStream) -> Result<(LitStr, Punctuated<FormatArg, Comma>), SpanError> {
+pub fn get_args_and_format_string(
+    input: TokenStream,
+) -> Result<(LitStr, Punctuated<FormatArg, Comma>), SpanError> {
     // Parse the arguments:
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser.parse(input).map_err(|e| Error::Parse(e.to_string()))?;
+    let args = parser
+        .parse(input)
+        .map_err(|e| Error::Parse(e.to_string()))?;
 
     let format_string = match args.first() {
-        Some(FormatArg { expr: Expr::Lit(ExprLit { lit: Lit::Str(s), .. }), .. }) => s.to_owned(),
-        Some(bad_arg) => return Err(SpanError::new(Error::MustBeStringLiteral, Some(bad_arg.span()))),
+        Some(FormatArg {
+            expr: Expr::Lit(ExprLit {
+                lit: Lit::Str(s), ..
+            }),
+            ..
+        }) => s.to_owned(),
+        Some(bad_arg) => {
+            return Err(SpanError::new(
+                Error::MustBeStringLiteral,
+                Some(bad_arg.span()),
+            ))
+        }
         None => util::literal_string(""),
     };
 
@@ -52,7 +68,10 @@ pub enum Node<'a> {
 
 /// Parses a format string which may contain usual format placeholders (`{...}`) as well as color
 /// codes like `"<red>"`, `"<blue,bold>"`.
-pub fn parse_format_string<'a>(input: &'a str, lit_str: &LitStr) -> Result<Vec<Node<'a>>, SpanError> {
+pub fn parse_format_string<'a>(
+    input: &'a str,
+    lit_str: &LitStr,
+) -> Result<Vec<Node<'a>>, SpanError> {
     /// Representation of the parsing context. Each variant's argument is the start offset of the
     /// given parse context.
     enum Context {

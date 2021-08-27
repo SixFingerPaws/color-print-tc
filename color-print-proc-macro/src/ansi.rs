@@ -5,8 +5,8 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::{quote, ToTokens};
 
 use crate::color_context::Context;
-use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 use crate::error::SpanError;
+use crate::format_args::{get_args_and_format_string, parse_format_string, Node};
 
 /// Common code shared between the three public macros, ANSI implementation.
 pub fn get_format_args(input: TokenStream) -> Result<TokenStream2, SpanError> {

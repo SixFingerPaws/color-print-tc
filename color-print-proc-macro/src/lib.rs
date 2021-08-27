@@ -6,12 +6,12 @@ extern crate proc_macro;
 
 #[macro_use]
 mod util;
-mod error;
 #[cfg(not(feature = "terminfo"))]
 mod ansi;
 #[cfg(not(feature = "terminfo"))]
 mod ansi_constants;
 mod color_context;
+mod error;
 mod format_args;
 mod parse;
 #[cfg(feature = "terminfo")]
