@@ -2,7 +2,7 @@ use std::convert::TryInto;
 
 use super::nom_prelude::complete::*;
 use super::{Parser, Input, ParseResult};
-use crate::color_context::{Change, ChangeSet, ColorTag};
+use crate::color_context::{Change, ChangeSet, Color, Color256, ColorTag};
 
 /// Parses a color tag.
 #[rustfmt::skip]
@@ -40,14 +40,40 @@ pub fn one_color_tag<'a>(input: Input<'a>) -> ParseResult<'a, ColorTag> {
 /// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
 #[rustfmt::skip]
 pub fn one_change<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
+    spaced(
+        alt((
+            one_change_string,
+            one_change_color256,
+        ))
+    )
+    (input)
+}
+
+/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
+#[rustfmt::skip]
+pub fn one_change_string<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
     map_res(
-        spaced(
-            recognize(
-                many1(none_of(";> "))
-            )
+        recognize(
+            many1(none_of(";> "))
         ),
         |s: Input<'a>| s.try_into()
     )
+    (input)
+}
+
+/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
+#[rustfmt::skip]
+pub fn one_change_color256<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
+    alt((
+        map(
+            preceded(opt(tag("fg-")), u8),
+            |n| Change::Foreground(Color::Color256(Color256(n)))
+        ),
+        map(
+            preceded(tag("bg-"), u8),
+            |n| Change::Background(Color::Color256(Color256(n)))
+        ),
+    ))
     (input)
 }
 
@@ -65,7 +91,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::color_context::{BaseColor, Color16, Intensity};
+    use crate::color_context::{Color, Color16, BaseColor, Intensity};
 
     macro_rules! tag {
         ($source:expr, $is_close:expr, $($changes:expr),*) => {
@@ -78,21 +104,21 @@ mod tests {
         };
     }
     macro_rules! open_tag {
-        ($source:expr, $($changes:expr),* $(,)?) => { tag!($source, false, $($changes),*) };
+        ($source:expr, [ $($changes:expr),* $(,)? ]) => { tag!($source, false, $($changes),*) };
     }
     macro_rules! close_tag {
-        ($source:expr, $($changes:expr),* $(,)?) => { tag!($source, true, $($changes),*) };
+        ($source:expr, [ $($changes:expr),* $(,)? ]) => { tag!($source, true, $($changes),*) };
     }
-    macro_rules! color {
+    macro_rules! color16 {
         ($base_color:ident, $intensity:ident) => {
-            Color16::new(BaseColor::$base_color, Intensity::$intensity)
+            Color::Color16(Color16::new(BaseColor::$base_color, Intensity::$intensity))
         }
     }
 
     #[test]
     fn parse_change() {
         let change = one_change("b").unwrap().1;
-        assert_eq!(change, Change::Foreground(color!(Blue, Normal)));
+        assert_eq!(change, Change::Foreground(color16!(Blue, Normal)));
         let change = one_change("s").unwrap().1;
         assert_eq!(change, Change::Bold);
     }
@@ -100,15 +126,17 @@ mod tests {
     #[test]
     fn parse_tag() {
         let tag = one_color_tag("<s>").unwrap().1;
-        assert_eq!(tag, open_tag!("<s>", Change::Bold));
+        assert_eq!(tag, open_tag!("<s>", [Change::Bold]));
 
         let tag = one_color_tag("<s;y!>...").unwrap().1;
         assert_eq!(
             tag,
             open_tag!(
                 "<s;y!>",
-                Change::Bold,
-                Change::Foreground(color!(Yellow, Bright)),
+                [
+                    Change::Bold,
+                    Change::Foreground(color16!(Yellow, Bright)),
+                ]
             )
         );
 
@@ -117,31 +145,45 @@ mod tests {
             tag,
             close_tag!(
                 "</u;y;k;B>",
-                Change::Underline,
-                Change::Foreground(color!(Black, Normal)),
-                Change::Background(color!(Blue, Normal)),
+                [
+                    Change::Underline,
+                    Change::Foreground(color16!(Black, Normal)),
+                    Change::Background(color16!(Blue, Normal)),
+                ]
             )
         );
     }
 
     #[test]
+    fn parse_color256() {
+        let tag = one_color_tag("<48>").unwrap().1;
+        assert_eq!(tag, open_tag!("<48>", [Change::Foreground(Color::Color256(Color256(48)))]));
+        let tag = one_color_tag("<fg-48>").unwrap().1;
+        assert_eq!(tag, open_tag!("<fg-48>", [Change::Foreground(Color::Color256(Color256(48)))]));
+        let tag = one_color_tag("<bg-48>").unwrap().1;
+        assert_eq!(tag, open_tag!("<bg-48>", [Change::Background(Color::Color256(Color256(48)))]));
+    }
+
+    #[test]
     fn spaces_in_tag() {
         let tag = one_color_tag("<s  >").unwrap().1;
-        assert_eq!(tag, open_tag!("<s  >", Change::Bold));
+        assert_eq!(tag, open_tag!("<s  >", [Change::Bold]));
 
         let tag = one_color_tag("<  s>").unwrap().1;
-        assert_eq!(tag, open_tag!("<  s>", Change::Bold));
+        assert_eq!(tag, open_tag!("<  s>", [Change::Bold]));
 
         let tag = one_color_tag("<  s   > ...").unwrap().1;
-        assert_eq!(tag, open_tag!("<  s   >", Change::Bold));
+        assert_eq!(tag, open_tag!("<  s   >", [Change::Bold]));
 
         let tag = one_color_tag("<  s  ;   \t y!>...").unwrap().1;
         assert_eq!(
             tag,
             open_tag!(
                 "<  s  ;   \t y!>",
-                Change::Bold,
-                Change::Foreground(color!(Yellow, Bright)),
+                [
+                    Change::Bold,
+                    Change::Foreground(color16!(Yellow, Bright)),
+                ]
             )
         );
     }

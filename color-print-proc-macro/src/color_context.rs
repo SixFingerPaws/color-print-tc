@@ -191,10 +191,10 @@ impl StateDiff {
 
         if have_to_reset {
             push_constant!("CLEAR");
-            if let Some(ExtColor::Color(color)) = self.foreground.actual_value() {
+            if let Some(ExtColor::Color(Color::Color16(color))) = self.foreground.actual_value() {
                 push_constant!(color.terminfo_constant(true));
             }
-            if let Some(ExtColor::Color(color)) = self.background.actual_value() {
+            if let Some(ExtColor::Color(Color::Color16(color))) = self.background.actual_value() {
                 push_constant!(color.terminfo_constant(false));
             }
             if matches!(self.bold.actual_value(), Some(true)) {
@@ -216,10 +216,10 @@ impl StateDiff {
                 push_constant!("REVERSE");
             }
         } else {
-            if let Action::Change(ExtColor::Color(ref color)) = self.foreground {
+            if let Action::Change(ExtColor::Color(Color::Color16(ref color))) = self.foreground {
                 push_constant!(color.terminfo_constant(true));
             }
-            if let Action::Change(ExtColor::Color(ref color)) = self.background {
+            if let Action::Change(ExtColor::Color(Color::Color16(ref color))) = self.background {
                 push_constant!(color.terminfo_constant(false));
             }
             if let Action::Change(true) = self.bold {
@@ -262,7 +262,7 @@ impl StateDiff {
         if let Action::Change(ref ext_color) = self.foreground {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_FOREGROUND),
-                ExtColor::Color(color) => match color.intensity {
+                ExtColor::Color(Color::Color16(color)) => match color.intensity {
                     Intensity::Normal => {
                         push_code!(SET_FOREGROUND_BASE + color.base.index())
                     }
@@ -270,19 +270,25 @@ impl StateDiff {
                         push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base.index())
                     }
                 },
+                ExtColor::Color(Color::Color256(color)) => {
+                    push_code!(SET_FOREGROUND, 5, color.0);
+                },
             }
         }
 
         if let Action::Change(ref ext_color) = self.background {
             match ext_color {
                 ExtColor::Normal => push_code!(DEFAULT_BACKGROUND),
-                ExtColor::Color(color) => match color.intensity {
+                ExtColor::Color(Color::Color16(color)) => match color.intensity {
                     Intensity::Normal => {
                         push_code!(SET_BACKGROUND_BASE + color.base.index())
                     }
                     Intensity::Bright => {
                         push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base.index())
                     }
+                },
+                ExtColor::Color(Color::Color256(color)) => {
+                    push_code!(SET_BACKGROUND, 5, color.0);
                 },
             }
         }
@@ -393,9 +399,9 @@ impl<'a> ColorTag<'a> {
 #[derive(Debug, PartialEq, Default)]
 pub struct ChangeSet {
     /// If it is `Some`, then the foreground color has to be changed.
-    pub foreground: Option<Color16>,
+    pub foreground: Option<Color>,
     /// If it is `Some`, then the background color has to be changed.
-    pub background: Option<Color16>,
+    pub background: Option<Color>,
     /// If it is `true`, then the bold attribute has to be set (or unset for a close tag).
     pub bold: bool,
     /// If it is `true`, then the dim attribute has to be set (or unset for a close tag).
@@ -457,8 +463,8 @@ impl From<&[Change]> for ChangeSet {
 /// have multiple [`Change`]s.
 #[derive(Debug, PartialEq, Clone)]
 pub enum Change {
-    Foreground(Color16),
-    Background(Color16),
+    Foreground(Color),
+    Background(Color),
     Bold,
     Dim,
     Underline,
@@ -475,63 +481,65 @@ impl TryFrom<&str> for Change {
     /// Tries to convert a keyword like `red`, `bold` into a [`Change`] instance.
     #[rustfmt::skip]
     fn try_from(input: &str) -> Result<Self, Self::Error> {
-        macro_rules! color {
+        macro_rules! color16 {
             ($kind:ident $intensity:ident $base_color:ident) => {
-                Ok(Change::$kind(Color16::new(
+                Change::$kind(Color::Color16(Color16::new(
                     BaseColor::$base_color,
                     Intensity::$intensity,
                 )))
             };
         }
 
-        match input {
-            "s" | "strong" | "bold" | "em" => Ok(Change::Bold),
-            "dim" => Ok(Change::Dim),
-            "u" | "underline" => Ok(Change::Underline),
-            "i" | "italic" | "italics" => Ok(Change::Italics),
-            "blink" => Ok(Change::Blink),
-            "strike" => Ok(Change::Strike),
-            "reverse" | "rev" => Ok(Change::Reverse),
-            "conceal" | "hide" => Ok(Change::Conceal),
+        let change = match input {
+            "s" | "strong" | "bold" | "em" => Change::Bold,
+            "dim" => Change::Dim,
+            "u" | "underline" => Change::Underline,
+            "i" | "italic" | "italics" => Change::Italics,
+            "blink" => Change::Blink,
+            "strike" => Change::Strike,
+            "reverse" | "rev" => Change::Reverse,
+            "conceal" | "hide" => Change::Conceal,
 
-            "k" | "black"   => color!(Foreground Normal Black),
-            "r" | "red"     => color!(Foreground Normal Red),
-            "g" | "green"   => color!(Foreground Normal Green),
-            "y" | "yellow"  => color!(Foreground Normal Yellow),
-            "b" | "blue"    => color!(Foreground Normal Blue),
-            "m" | "magenta" => color!(Foreground Normal Magenta),
-            "c" | "cyan"    => color!(Foreground Normal Cyan),
-            "w" | "white"   => color!(Foreground Normal White),
+            "k" | "black"   => color16!(Foreground Normal Black),
+            "r" | "red"     => color16!(Foreground Normal Red),
+            "g" | "green"   => color16!(Foreground Normal Green),
+            "y" | "yellow"  => color16!(Foreground Normal Yellow),
+            "b" | "blue"    => color16!(Foreground Normal Blue),
+            "m" | "magenta" => color16!(Foreground Normal Magenta),
+            "c" | "cyan"    => color16!(Foreground Normal Cyan),
+            "w" | "white"   => color16!(Foreground Normal White),
 
-            "k!" | "black!" | "bright-black"     => color!(Foreground Bright Black),
-            "r!" | "red!" | "bright-red"         => color!(Foreground Bright Red),
-            "g!" | "green!" | "bright-green"     => color!(Foreground Bright Green),
-            "y!" | "yellow!" | "bright-yellow"   => color!(Foreground Bright Yellow),
-            "b!" | "blue!" | "bright-blue"       => color!(Foreground Bright Blue),
-            "m!" | "magenta!" | "bright-magenta" => color!(Foreground Bright Magenta),
-            "c!" | "cyan!" | "bright-cyan"       => color!(Foreground Bright Cyan),
-            "w!" | "white!" | "bright-white"     => color!(Foreground Bright White),
+            "k!" | "black!" | "bright-black"     => color16!(Foreground Bright Black),
+            "r!" | "red!" | "bright-red"         => color16!(Foreground Bright Red),
+            "g!" | "green!" | "bright-green"     => color16!(Foreground Bright Green),
+            "y!" | "yellow!" | "bright-yellow"   => color16!(Foreground Bright Yellow),
+            "b!" | "blue!" | "bright-blue"       => color16!(Foreground Bright Blue),
+            "m!" | "magenta!" | "bright-magenta" => color16!(Foreground Bright Magenta),
+            "c!" | "cyan!" | "bright-cyan"       => color16!(Foreground Bright Cyan),
+            "w!" | "white!" | "bright-white"     => color16!(Foreground Bright White),
 
-            "K" | "bg-black"   => color!(Background Normal Black),
-            "R" | "bg-red"     => color!(Background Normal Red),
-            "G" | "bg-green"   => color!(Background Normal Green),
-            "Y" | "bg-yellow"  => color!(Background Normal Yellow),
-            "B" | "bg-blue"    => color!(Background Normal Blue),
-            "M" | "bg-magenta" => color!(Background Normal Magenta),
-            "C" | "bg-cyan"    => color!(Background Normal Cyan),
-            "W" | "bg-white"   => color!(Background Normal White),
+            "K" | "bg-black"   => color16!(Background Normal Black),
+            "R" | "bg-red"     => color16!(Background Normal Red),
+            "G" | "bg-green"   => color16!(Background Normal Green),
+            "Y" | "bg-yellow"  => color16!(Background Normal Yellow),
+            "B" | "bg-blue"    => color16!(Background Normal Blue),
+            "M" | "bg-magenta" => color16!(Background Normal Magenta),
+            "C" | "bg-cyan"    => color16!(Background Normal Cyan),
+            "W" | "bg-white"   => color16!(Background Normal White),
 
-            "K!" | "bg-black!" | "bg-bright-black"     => color!(Background Bright Black),
-            "R!" | "bg-red!" | "bg-bright-red"         => color!(Background Bright Red),
-            "G!" | "bg-green!" | "bg-bright-green"     => color!(Background Bright Green),
-            "Y!" | "bg-yellow!" | "bg-bright-yellow"   => color!(Background Bright Yellow),
-            "B!" | "bg-blue!" | "bg-bright-blue"       => color!(Background Bright Blue),
-            "M!" | "bg-magenta!" | "bg-bright-magenta" => color!(Background Bright Magenta),
-            "C!" | "bg-cyan!" | "bg-bright-cyan"       => color!(Background Bright Cyan),
-            "W!" | "bg-white!" | "bg-bright-white"     => color!(Background Bright White),
+            "K!" | "bg-black!" | "bg-bright-black"     => color16!(Background Bright Black),
+            "R!" | "bg-red!" | "bg-bright-red"         => color16!(Background Bright Red),
+            "G!" | "bg-green!" | "bg-bright-green"     => color16!(Background Bright Green),
+            "Y!" | "bg-yellow!" | "bg-bright-yellow"   => color16!(Background Bright Yellow),
+            "B!" | "bg-blue!" | "bg-bright-blue"       => color16!(Background Bright Blue),
+            "M!" | "bg-magenta!" | "bg-bright-magenta" => color16!(Background Bright Magenta),
+            "C!" | "bg-cyan!" | "bg-bright-cyan"       => color16!(Background Bright Cyan),
+            "W!" | "bg-white!" | "bg-bright-white"     => color16!(Background Bright White),
 
-            _ => Err(()),
-        }
+            _ => return Err(()),
+        };
+
+        Ok(change)
     }
 }
 
@@ -539,13 +547,20 @@ impl TryFrom<&str> for Change {
 #[derive(Debug, PartialEq, Clone)]
 pub enum ExtColor {
     Normal,
-    Color(Color16),
+    Color(Color),
 }
 
 impl Default for ExtColor {
     fn default() -> Self {
         Self::Normal
     }
+}
+
+#[derive(Debug, PartialEq, Clone)]
+pub enum Color {
+    Color16(Color16),
+    Color256(Color256),
+    // Rgb(ColorRgb),
 }
 
 /// A terminal color.
@@ -631,6 +646,10 @@ impl BaseColor {
         }
     }
 }
+
+/// A color in the 256-color palette.
+#[derive(Debug, PartialEq, Clone)]
+pub struct Color256(pub u8);
 
 #[cfg(test)]
 mod tests {
