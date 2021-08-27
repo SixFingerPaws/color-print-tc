@@ -53,6 +53,9 @@
 //!
 //! ## Cons
 //!
+//! * Many CLI programs detect on runtime if they are actually piped to another command or not, and
+//!   decide to colorize their output based on this information. As `color-print` formats strings at
+//!   compile-time, this is not possible to do that easily;
 //! * Not compatible with non-ANSI Windows terminals (and not tested at all on Windows, feedbacks
 //!   are welcome);
 //! * Not tested on Mac, feedbacks are welcome.
