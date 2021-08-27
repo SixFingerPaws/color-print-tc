@@ -28,7 +28,7 @@ cprintln!("HELLO <green>WORLD</green>")
 will be replaced by:
 
 ``` rust
-println!("HELLO \x1b[31mWORLD\x1b[39m")
+println!("HELLO \u{1b}[31mWORLD\u{1b}[39m")
 ```
 
 *Note*: it is possible to change this behaviour by activating the feature `terminfo`. Then it will
@@ -143,10 +143,10 @@ cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
 will be replaced by:
 
 ``` rust
-println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
-//        ^-----^  ^------^     ^------^  ^------^
-//         bold     blue         color     no bold
-//                               reset
+println!("\u{1b}[1mA \u{1b}[34mB C D\u{1b}[39m E\u{1b}[22m")
+//        ^-------^  ^--------^     ^--------^  ^--------^
+//          bold        blue          color       bold
+//                                    reset       reset
 ```
 
 # The feature `terminfo`

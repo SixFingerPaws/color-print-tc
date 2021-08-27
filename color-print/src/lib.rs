@@ -33,7 +33,7 @@
 //! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
-//! println!("HELLO \x1b[31mWORLD\x1b[39m")
+//! println!("HELLO \u{1b}[31mWORLD\u{1b}[39m")
 //! # }
 //! ```
 //!
@@ -166,10 +166,10 @@
 //! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
-//! println!("\x1b[1mA \x1b[34mB C D\x1b[39m E\x1b[22m")
-//! //        ^-----^  ^------^     ^------^  ^------^
-//! //         bold     blue         color     no bold
-//! //                               reset
+//! println!("\u{1b}[1mA \u{1b}[34mB C D\u{1b}[39m E\u{1b}[22m")
+//! //        ^-------^  ^--------^     ^--------^  ^--------^
+//! //          bold        blue          color        bold
+//! //                                    reset        reset
 //! # }
 //! ```
 //!
@@ -305,20 +305,20 @@ mod tests {
     #[cfg(not(feature = "terminfo"))]
     #[rustfmt::skip]
     fn format_basic() {
-        assert_eq!(cformat!("<red>Hi</red>"), "\x1b[31mHi\x1b[39m");
-        assert_eq!(cformat!("<red>Hi</r>"), "\x1b[31mHi\x1b[39m");
-        assert_eq!(cformat!("<red>Hi</>"), "\x1b[31mHi\x1b[39m");
+        assert_eq!(cformat!("<red>Hi</red>"), "\u{1b}[31mHi\u{1b}[39m");
+        assert_eq!(cformat!("<red>Hi</r>"), "\u{1b}[31mHi\u{1b}[39m");
+        assert_eq!(cformat!("<red>Hi</>"), "\u{1b}[31mHi\u{1b}[39m");
 
-        assert_eq!(cformat!("<bg-red>Hi</bg-red>"), "\x1b[41mHi\x1b[49m");
-        assert_eq!(cformat!("<bg-red>Hi</R>"), "\x1b[41mHi\x1b[49m");
-        assert_eq!(cformat!("<bg-red>Hi</>"), "\x1b[41mHi\x1b[49m");
+        assert_eq!(cformat!("<bg-red>Hi</bg-red>"), "\u{1b}[41mHi\u{1b}[49m");
+        assert_eq!(cformat!("<bg-red>Hi</R>"), "\u{1b}[41mHi\u{1b}[49m");
+        assert_eq!(cformat!("<bg-red>Hi</>"), "\u{1b}[41mHi\u{1b}[49m");
 
         assert_eq!(
             cformat!("Hi <bold>word</bold> !"),
-            "Hi \x1b[1mword\x1b[22m !"
+            "Hi \u{1b}[1mword\u{1b}[22m !"
         );
-        assert_eq!(cformat!("Hi <em>word</em> !"), "Hi \x1b[1mword\x1b[22m !");
-        assert_eq!(cformat!("Hi <em>word</> !"), "Hi \x1b[1mword\x1b[22m !");
+        assert_eq!(cformat!("Hi <em>word</em> !"), "Hi \u{1b}[1mword\u{1b}[22m !");
+        assert_eq!(cformat!("Hi <em>word</> !"), "Hi \u{1b}[1mword\u{1b}[22m !");
 
         assert_eq!(
             cformat!("
@@ -332,14 +332,14 @@ mod tests {
                 <blink>blink</>
             "),
             "
-                \x1b[1mbold\x1b[22m
-                \x1b[2mdim\x1b[22m
-                \x1b[4munderline\x1b[24m
-                \x1b[9mstrike\x1b[29m
-                \x1b[7mreverse\x1b[27m
-                \x1b[8mconceal\x1b[28m
-                \x1b[3mitalics\x1b[23m
-                \x1b[5mblink\x1b[25m
+                \u{1b}[1mbold\u{1b}[22m
+                \u{1b}[2mdim\u{1b}[22m
+                \u{1b}[4munderline\u{1b}[24m
+                \u{1b}[9mstrike\u{1b}[29m
+                \u{1b}[7mreverse\u{1b}[27m
+                \u{1b}[8mconceal\u{1b}[28m
+                \u{1b}[3mitalics\u{1b}[23m
+                \u{1b}[5mblink\u{1b}[25m
             "
         );
     }
@@ -350,7 +350,7 @@ mod tests {
     fn bold_and_dim_should_be_optimized() {
         assert_eq!(
             cformat!("<bold>BOLD</><dim>DIM</>"),
-            "\x1b[1mBOLD\x1b[2mDIM\x1b[22m"
+            "\u{1b}[1mBOLD\u{1b}[2mDIM\u{1b}[22m"
         );
     }
 
@@ -359,7 +359,7 @@ mod tests {
     fn format_multiple() {
         assert_eq!(
             cformat!("Hi <bold>word</bold> <red>red</red> !"),
-            "Hi \x1b[1mword\x1b[22m \x1b[31mred\x1b[39m !"
+            "Hi \u{1b}[1mword\u{1b}[22m \u{1b}[31mred\u{1b}[39m !"
         );
     }
 
@@ -368,11 +368,11 @@ mod tests {
     fn format_optimization() {
         assert_eq!(
             cformat!("<red>RED<blue>BLUE</>RED</>"),
-            "\x1b[31mRED\x1b[34mBLUE\x1b[31mRED\x1b[39m"
+            "\u{1b}[31mRED\u{1b}[34mBLUE\u{1b}[31mRED\u{1b}[39m"
         );
         assert_eq!(
             cformat!("<red><blue>BLUE</>RED</>"),
-            "\x1b[34mBLUE\x1b[31mRED\x1b[39m"
+            "\u{1b}[34mBLUE\u{1b}[31mRED\u{1b}[39m"
         );
         assert_eq!(cformat!("<red></>Text"), "Text");
     }
@@ -383,12 +383,12 @@ mod tests {
     fn format_auto_close_tag() {
         assert_eq!(
             cformat!("<red>RED<blue>BLUE"),
-            "\x1b[31mRED\x1b[34mBLUE\x1b[39m"
+            "\u{1b}[31mRED\u{1b}[34mBLUE\u{1b}[39m"
         );
         assert!(
-            cformat!("<red>RED<em>BOLD") == "\x1b[31mRED\x1b[1mBOLD\x1b[22m\x1b[39m"
+            cformat!("<red>RED<em>BOLD") == "\u{1b}[31mRED\u{1b}[1mBOLD\u{1b}[22m\u{1b}[39m"
             ||
-            cformat!("<red>RED<em>BOLD") == "\x1b[31mRED\x1b[1mBOLD\x1b[39m\x1b[22m"
+            cformat!("<red>RED<em>BOLD") == "\u{1b}[31mRED\u{1b}[1mBOLD\u{1b}[39m\u{1b}[22m"
         );
     }
 

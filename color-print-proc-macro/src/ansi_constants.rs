@@ -27,7 +27,7 @@ pub const SET_BRIGHT_BACKGROUND_BASE: u8 = 100;
 
 /// Generate an SGR ANSI sequence.
 pub fn generate_ansi_code(params: &[u8]) -> String {
-    let mut ansi_code = String::from("\x1b[");
+    let mut ansi_code = String::from("\u{1b}[");
     let mut first = true;
     for param in params {
         if first {
@@ -47,8 +47,8 @@ mod tests {
 
     #[test]
     fn ansi_code() {
-        assert_eq!(generate_ansi_code(&[0]), "\x1b[0m");
-        assert_eq!(generate_ansi_code(&[31]), "\x1b[31m");
-        assert_eq!(generate_ansi_code(&[38, 5, 1]), "\x1b[38;5;1m");
+        assert_eq!(generate_ansi_code(&[0]), "\u{1b}[0m");
+        assert_eq!(generate_ansi_code(&[31]), "\u{1b}[31m");
+        assert_eq!(generate_ansi_code(&[38, 5, 1]), "\u{1b}[38;5;1m");
     }
 }
