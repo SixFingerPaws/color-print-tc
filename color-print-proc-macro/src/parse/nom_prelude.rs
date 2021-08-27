@@ -1,3 +1,5 @@
+pub use nom::IResult;
+
 #[rustfmt::skip]
 pub mod complete {
     pub use nom::{

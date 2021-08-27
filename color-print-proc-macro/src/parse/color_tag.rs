@@ -1,30 +1,36 @@
 use std::convert::TryInto;
 
 use super::nom_prelude::complete::*;
+use super::{Parser, Input, ParseResult};
 use crate::color_context::{Change, ChangeSet, ColorTag};
 
 /// Parses a color tag.
 #[rustfmt::skip]
-pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
-    // TODO: handle whitespace
+pub fn one_color_tag<'a>(input: Input<'a>) -> ParseResult<'a, ColorTag> {
     map(
         consumed(
             delimited(
                 tag("<"),
-                pair(
-                    opt(tag("/")),
-                    separated_list0(
-                        tag(";"),
-                        one_change
+                alt((
+                    map(
+                        preceded(
+                            tag("/"),
+                            separated_list0(tag(";"), one_change)
+                        ),
+                        |changes| (true, changes)
+                    ),
+                    map(
+                        separated_list1(tag(";"), one_change),
+                        |changes| (false, changes)
                     )
-                ),
+                )),
                 tag(">"),
             )
         ),
-        |(source, (close_opt, changes))| ColorTag {
+        |(source, (is_close, changes))| ColorTag {
             source: Some(source),
             span: None,
-            is_close: close_opt.is_some(),
+            is_close,
             change_set: ChangeSet::from(changes.as_ref()),
         }
     )
@@ -33,14 +39,27 @@ pub fn one_color_tag<'a>(input: &'a str) -> IResult<&'a str, ColorTag> {
 
 /// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
 #[rustfmt::skip]
-pub fn one_change<'a>(input: &'a str) -> IResult<&'a str, Change> {
+pub fn one_change<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
     map_res(
-        recognize(
-            many1(none_of(";>"))
+        spaced(
+            recognize(
+                many1(none_of(";> "))
+            )
         ),
-        |s: &'a str| s.trim().try_into()
+        |s: Input<'a>| s.try_into()
     )
     (input)
+}
+
+fn spaced<'a, P, V>(parser: P) -> impl Parser<'a, V>
+where
+    P: Parser<'a, V>,
+{
+    delimited(
+        multispace0,
+        parser,
+        multispace0,
+    )
 }
 
 #[cfg(test)]
@@ -48,13 +67,32 @@ mod tests {
     use super::*;
     use crate::color_context::{BaseColor, Color, Intensity};
 
+    macro_rules! tag {
+        ($source:expr, $is_close:expr, $($changes:expr),*) => {
+            ColorTag {
+                source: Some($source),
+                span: None,
+                is_close: $is_close,
+                change_set: ChangeSet::from(&[$($changes),*][..]),
+            }
+        };
+    }
+    macro_rules! open_tag {
+        ($source:expr, $($changes:expr),* $(,)?) => { tag!($source, false, $($changes),*) };
+    }
+    macro_rules! close_tag {
+        ($source:expr, $($changes:expr),* $(,)?) => { tag!($source, true, $($changes),*) };
+    }
+    macro_rules! color {
+        ($base_color:ident, $intensity:ident) => {
+            Color::new(BaseColor::$base_color, Intensity::$intensity)
+        }
+    }
+
     #[test]
     fn parse_change() {
         let change = one_change("b").unwrap().1;
-        assert_eq!(
-            change,
-            Change::Foreground(Color::new(BaseColor::Blue, Intensity::Normal))
-        );
+        assert_eq!(change, Change::Foreground(color!(Blue, Normal)));
         let change = one_change("s").unwrap().1;
         assert_eq!(change, Change::Bold);
     }
@@ -62,47 +100,55 @@ mod tests {
     #[test]
     fn parse_tag() {
         let tag = one_color_tag("<s>").unwrap().1;
-        assert_eq!(
-            tag,
-            ColorTag {
-                source: Some("<s>"),
-                span: None,
-                is_close: false,
-                change_set: ChangeSet::from(&[Change::Bold][..]),
-            }
-        );
+        assert_eq!(tag, open_tag!("<s>", Change::Bold));
 
         let tag = one_color_tag("<s;y!>...").unwrap().1;
         assert_eq!(
             tag,
-            ColorTag {
-                source: Some("<s;y!>"),
-                span: None,
-                is_close: false,
-                change_set: ChangeSet::from(
-                    &[
-                        Change::Bold,
-                        Change::Foreground(Color::new(BaseColor::Yellow, Intensity::Bright)),
-                    ][..]
-                ),
-            }
+            open_tag!(
+                "<s;y!>",
+                Change::Bold,
+                Change::Foreground(color!(Yellow, Bright)),
+            )
         );
 
         let tag = one_color_tag("</u;y;k;B>...").unwrap().1;
         assert_eq!(
             tag,
-            ColorTag {
-                source: Some("</u;y;k;B>"),
-                span: None,
-                is_close: true,
-                change_set: ChangeSet::from(
-                    &[
-                        Change::Underline,
-                        Change::Foreground(Color::new(BaseColor::Black, Intensity::Normal)),
-                        Change::Background(Color::new(BaseColor::Blue, Intensity::Normal)),
-                    ][..]
-                ),
-            }
+            close_tag!(
+                "</u;y;k;B>",
+                Change::Underline,
+                Change::Foreground(color!(Black, Normal)),
+                Change::Background(color!(Blue, Normal)),
+            )
         );
+    }
+
+    #[test]
+    fn spaces_in_tag() {
+        let tag = one_color_tag("<s  >").unwrap().1;
+        assert_eq!(tag, open_tag!("<s  >", Change::Bold));
+
+        let tag = one_color_tag("<  s>").unwrap().1;
+        assert_eq!(tag, open_tag!("<  s>", Change::Bold));
+
+        let tag = one_color_tag("<  s   > ...").unwrap().1;
+        assert_eq!(tag, open_tag!("<  s   >", Change::Bold));
+
+        let tag = one_color_tag("<  s  ;   \t y!>...").unwrap().1;
+        assert_eq!(
+            tag,
+            open_tag!(
+                "<  s  ;   \t y!>",
+                Change::Bold,
+                Change::Foreground(color!(Yellow, Bright)),
+            )
+        );
+    }
+
+    #[test]
+    fn empty_tag_is_err() {
+        assert!(one_color_tag("<>").is_err());
+        assert!(one_color_tag("<  >").is_err());
     }
 }
