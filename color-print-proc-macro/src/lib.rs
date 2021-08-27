@@ -21,21 +21,84 @@ use proc_macro::TokenStream;
 use quote::{quote, ToTokens};
 
 /// The same as `format!()`, but parses color tags.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::cformat;
+/// let s: String = cformat!("A <g>green</> word, {}", "placeholders are allowed");
+/// assert_eq!(s, "A \u{1b}[32mgreen\u{1b}[39m word, placeholders are allowed");
+/// ```
 #[proc_macro]
+#[cfg(not(feature = "terminfo"))]
+pub fn cformat(input: TokenStream) -> TokenStream {
+    get_macro("format", input)
+}
+
+/// The same as `format!()`, but parses color tags.
+#[proc_macro]
+#[cfg(feature = "terminfo")]
 pub fn cformat(input: TokenStream) -> TokenStream {
     get_macro("format", input)
 }
 
 /// The same as `print!()`, but parses color tags.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::cprint;
+/// cprint!("A <g>green</> word, {}", "placeholders are allowed");
+/// ```
 #[proc_macro]
+#[cfg(not(feature = "terminfo"))]
+pub fn cprint(input: TokenStream) -> TokenStream {
+    get_macro("print", input)
+}
+
+/// The same as `print!()`, but parses color tags.
+#[proc_macro]
+#[cfg(feature = "terminfo")]
 pub fn cprint(input: TokenStream) -> TokenStream {
     get_macro("print", input)
 }
 
 /// The same as `println!()`, but parses color tags.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::cprintln;
+/// cprintln!("A <g>green</> word, {}", "placeholders are allowed");
+/// ```
 #[proc_macro]
+#[cfg(not(feature = "terminfo"))]
 pub fn cprintln(input: TokenStream) -> TokenStream {
     get_macro("println", input)
+}
+
+/// The same as `println!()`, but parses color tags.
+#[proc_macro]
+#[cfg(feature = "terminfo")]
+pub fn cprintln(input: TokenStream) -> TokenStream {
+    get_macro("println", input)
+}
+
+/// Parses and transforms a string literal, without formatting with `format!`-like placeholders.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::cstr;
+/// let s: &str = cstr!("A <g>green</> word");
+/// assert_eq!(s, "A \u{1b}[32mgreen\u{1b}[39m word");
+/// ```
+#[cfg(not(feature = "terminfo"))]
+#[proc_macro]
+pub fn cstr(input: TokenStream) -> TokenStream {
+    crate::ansi::get_cstr(input)
+        .unwrap_or_else(|err| err.to_token_stream())
+        .into()
 }
 
 /// Renders a whole processed macro.

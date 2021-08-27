@@ -1,16 +1,20 @@
 Colorize and stylize strings at compile-time, by using an HTML-like syntax.
 
-This library provides three macros:
+This library provides the following macros:
 
  - `cformat!(<FORMAT_STRING> [, ARGS...])`
  - `cprint!(<FORMAT_STRING> [, ARGS...])`
  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
+ - `cstr!(<FORMAT_STRING>)`
 
-Each of them have the same syntax as `format!()`, `print!()` and `println!()` respectively, but
-they accept an additional syntax inside the format string: HTML-like tags which add terminal
-colors/styles at compile-time.
+[`cformat!()`], [`cprint!()`], and [`cprintln!()`] have the same syntax as `format!()`, `print!()`
+and `println!()` respectively, but they accept an additional syntax inside the format string:
+HTML-like tags which add terminal colors/styles at compile-time.
 
 *Note*: these tags are commonly named "*color tags*" in the documentation below.
+
+[`cstr!()`] will only transform the given string literal into another string literal, without
+formatting anything else than the colors tag.
 
 ## What does it do ?
 

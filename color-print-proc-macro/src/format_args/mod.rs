@@ -18,29 +18,33 @@ use format_arg::FormatArg;
 pub fn get_args_and_format_string(
     input: TokenStream,
 ) -> Result<(LitStr, Punctuated<FormatArg, Comma>), SpanError> {
-    // Parse the arguments:
-    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
-    let args = parser
-        .parse(input)
-        .map_err(|e| Error::Parse(e.to_string()))?;
+    let args = parse_args(input)?;
+    let format_string = get_format_string(args.first())?;
+    Ok((format_string, args))
+}
 
-    let format_string = match args.first() {
+/// Parses the arguments of a `format!`-like macro.
+pub fn parse_args(input: TokenStream) -> Result<Punctuated<FormatArg, Comma>, SpanError> {
+    let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
+    parser
+        .parse(input)
+        .map_err(|e| Error::Parse(e.to_string()).into())
+}
+
+/// Gets the format string.
+pub fn get_format_string(arg: Option<&FormatArg>) -> Result<LitStr, SpanError> {
+    match arg {
         Some(FormatArg {
             expr: Expr::Lit(ExprLit {
                 lit: Lit::Str(s), ..
             }),
             ..
-        }) => s.to_owned(),
+        }) => Ok(s.to_owned()),
         Some(bad_arg) => {
-            return Err(SpanError::new(
-                Error::MustBeStringLiteral,
-                Some(bad_arg.span()),
-            ))
+            Err(SpanError::new(Error::MustBeStringLiteral, Some(bad_arg.span()),))
         }
-        None => util::literal_string(""),
-    };
-
-    Ok((format_string, args))
+        None => Ok(util::literal_string(""))
+    }
 }
 
 /// A node inside a format string. The two variants `Text` and `Placeholder` represent the usual

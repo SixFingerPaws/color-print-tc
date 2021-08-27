@@ -58,6 +58,9 @@ pub enum Error {
     NoTagToClose,
     /// Trying to close a previous tag which does not match, like "<red>...</blue".
     MismatchCloseTag(String, String),
+    /// Only one argument is allowed for the [`cstr!()`] macro.
+    #[cfg(not(feature = "terminfo"))]
+    CstrTooManyArgs,
 }
 
 impl fmt::Display for Error {
@@ -72,6 +75,8 @@ impl fmt::Display for Error {
             Self::MismatchCloseTag(tag1, tag2) => {
                 format!("Mismatch close tag between {} and {}", tag1, tag2)
             }
+            #[cfg(not(feature = "terminfo"))]
+            Self::CstrTooManyArgs => "Too many arguments".to_owned(),
         };
         write!(f, "{}", msg)
     }
