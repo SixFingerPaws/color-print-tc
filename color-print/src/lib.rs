@@ -98,9 +98,9 @@
 //! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
-//! cprintln!("This a <green;bold>green and bold text</green;bold>.");
+//! cprintln!("This a <green,bold>green and bold text</green,bold>.");
 //! // The same, but closing with the </> tag:
-//! cprintln!("This a <green;bold>green and bold text</>.");
+//! cprintln!("This a <green,bold>green and bold text</>.");
 //! # }
 //! ```
 //!
@@ -160,7 +160,7 @@
 //! ``` rust
 //! # use color_print::cprintln;
 //! # fn main() {
-//! cprintln!("<bold><bold>A <bold;blue>B C D</> E</></>")
+//! cprintln!("<bold><bold>A <bold,blue>B C D</> E</></>")
 //! # }
 //! ```
 //!
@@ -204,14 +204,14 @@
 //!
 //! Each color/style tag has at least a long name, like `<magenta>` or `<underline>`.
 //!
-//! The tags directly relative to *colors* (like `<red>`, `<bg-blue>`, `<bg-bright-green>`..., as
+//! The tags directly relative to *colors* (like `<red>`, `<bg:blue>`, `<bg:bright-green>`..., as
 //! opposed to *style* tags like `<bold>`, `<italics>`...) have some common naming rules:
 //!
 //!  * Each color tag has four variants:
 //!    - `<mycolor>`: the normal, foreground color;
 //!    - `<bright-mycolor>`: the bright, foreground color;
-//!    - `<bg-mycolor>`: the normal, background color;
-//!    - `<bg-bright-mycolor>`: the bright, background color;
+//!    - `<bg:mycolor>`: the normal, background color;
+//!    - `<bg:bright-mycolor>`: the bright, background color;
 //!  * Each color tag has a *shortcut*, with a base letter for each color (example with the `x`
 //!    letter):
 //!    - `<x>`: the normal, foreground color;
@@ -255,22 +255,22 @@
 //! |  X   |  X       | `<bright-magenta>`      | `<magenta!>`           | `<m!>`    |
 //! |  X   |  X       | `<bright-cyan>`         | `<cyan!>`              | `<c!>`    |
 //! |  X   |  X       | `<bright-white>`        | `<white!>`             | `<w!>`    |
-//! |  X   |  X       | `<bg-black>`            |                        | `<K>`     |
-//! |  X   |  X       | `<bg-red>`              |                        | `<R>`     |
-//! |  X   |  X       | `<bg-green>`            |                        | `<G>`     |
-//! |  X   |  X       | `<bg-yellow>`           |                        | `<Y>`     |
-//! |  X   |  X       | `<bg-blue>`             |                        | `<B>`     |
-//! |  X   |  X       | `<bg-magenta>`          |                        | `<M>`     |
-//! |  X   |  X       | `<bg-cyan>`             |                        | `<C>`     |
-//! |  X   |  X       | `<bg-white>`            |                        | `<W>`     |
-//! |  X   |  X       | `<bg-bright-black>`     | `<bg-black!>`          | `<K!>`    |
-//! |  X   |  X       | `<bg-bright-red>`       | `<bg-red!>`            | `<R!>`    |
-//! |  X   |  X       | `<bg-bright-green>`     | `<bg-green!>`          | `<G!>`    |
-//! |  X   |  X       | `<bg-bright-yellow>`    | `<bg-yellow!>`         | `<Y!>`    |
-//! |  X   |  X       | `<bg-bright-blue>`      | `<bg-blue!>`           | `<B!>`    |
-//! |  X   |  X       | `<bg-bright-magenta>`   | `<bg-magenta!>`        | `<M!>`    |
-//! |  X   |  X       | `<bg-bright-cyan>`      | `<bg-cyan!>`           | `<C!>`    |
-//! |  X   |  X       | `<bg-bright-white>`     | `<bg-white!>`          | `<W!>`    |
+//! |  X   |  X       | `<bg:black>`            |                        | `<K>`     |
+//! |  X   |  X       | `<bg:red>`              |                        | `<R>`     |
+//! |  X   |  X       | `<bg:green>`            |                        | `<G>`     |
+//! |  X   |  X       | `<bg:yellow>`           |                        | `<Y>`     |
+//! |  X   |  X       | `<bg:blue>`             |                        | `<B>`     |
+//! |  X   |  X       | `<bg:magenta>`          |                        | `<M>`     |
+//! |  X   |  X       | `<bg:cyan>`             |                        | `<C>`     |
+//! |  X   |  X       | `<bg:white>`            |                        | `<W>`     |
+//! |  X   |  X       | `<bg:bright-black>`     | `<bg:black!>`          | `<K!>`    |
+//! |  X   |  X       | `<bg:bright-red>`       | `<bg:red!>`            | `<R!>`    |
+//! |  X   |  X       | `<bg:bright-green>`     | `<bg:green!>`          | `<G!>`    |
+//! |  X   |  X       | `<bg:bright-yellow>`    | `<bg:yellow!>`         | `<Y!>`    |
+//! |  X   |  X       | `<bg:bright-blue>`      | `<bg:blue!>`           | `<B!>`    |
+//! |  X   |  X       | `<bg:bright-magenta>`   | `<bg:magenta!>`        | `<M!>`    |
+//! |  X   |  X       | `<bg:bright-cyan>`      | `<bg:cyan!>`           | `<C!>`    |
+//! |  X   |  X       | `<bg:bright-white>`     | `<bg:white!>`          | `<W!>`    |
 
 pub use color_print_proc_macro::{cformat, cprint, cprintln, untagged};
 #[cfg(not(feature = "terminfo"))]
@@ -312,9 +312,9 @@ mod tests {
         assert_eq!(cformat!("<red>Hi</r>"), "\u{1b}[31mHi\u{1b}[39m");
         assert_eq!(cformat!("<red>Hi</>"), "\u{1b}[31mHi\u{1b}[39m");
 
-        assert_eq!(cformat!("<bg-red>Hi</bg-red>"), "\u{1b}[41mHi\u{1b}[49m");
-        assert_eq!(cformat!("<bg-red>Hi</R>"), "\u{1b}[41mHi\u{1b}[49m");
-        assert_eq!(cformat!("<bg-red>Hi</>"), "\u{1b}[41mHi\u{1b}[49m");
+        assert_eq!(cformat!("<bg:red>Hi</bg:red>"), "\u{1b}[41mHi\u{1b}[49m");
+        assert_eq!(cformat!("<bg:red>Hi</R>"), "\u{1b}[41mHi\u{1b}[49m");
+        assert_eq!(cformat!("<bg:red>Hi</>"), "\u{1b}[41mHi\u{1b}[49m");
 
         assert_eq!(
             cformat!("Hi <bold>word</bold> !"),
@@ -433,7 +433,7 @@ mod tests {
         assert_eq!(untagged!("hi"), "hi");
         assert_eq!(untagged!("<red>hi"), "hi");
         assert_eq!(untagged!("<red>hi</>"), "hi");
-        assert_eq!(untagged!("<red>hi <em; blue>all"), "hi all");
+        assert_eq!(untagged!("<red>hi <em,blue>all"), "hi all");
         assert_eq!(untagged!("<red>hi <em>all</></>"), "hi all");
     }
 }

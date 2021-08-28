@@ -1,32 +1,52 @@
-use std::convert::TryInto;
+use std::borrow::Cow;
 
 use super::nom_prelude::complete::*;
-use super::{Parser, Input, ParseResult};
-use crate::color_context::{Change, ChangeSet, Color, Color256, ColorRgb, ColorTag};
+use super::{Input, Result, Error, Parser};
+use super::util::*;
+use crate::color_context::{
+    Change, ChangeSet, Color, Color16, Color256, ColorRgb, ColorTag, ColorKind, BaseColor, Intensity,
+};
+
+/// Indicates wether a colored is specified by the prefix "fg:" or "bg:".
+#[derive(Debug, Clone, Copy)]
+enum Specified {
+    True,
+    False,
+}
+
+impl Specified {
+    #[inline]
+    fn is_true(&self) -> bool {
+        matches!(self, Specified::True)
+    }
+}
+
+/// Indicates a color has to be searched in its lowercase or uppercase version.
+#[derive(Debug, Clone, Copy)]
+enum Case {
+    Uppercase,
+    Lowercase,
+}
 
 /// Parses a color tag.
-#[rustfmt::skip]
-pub fn one_color_tag<'a>(input: Input<'a>) -> ParseResult<'a, ColorTag> {
+pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
+    let tag = delimited(
+        tag("<"),
+        alt((
+            map(
+                preceded(tag("/"), spaced(separated_list0(spaced_tag(","), spaced(attr)))),
+                |attrs| (true, attrs)
+            ),
+            map(
+                separated_list1(spaced_tag(","), spaced(attr)),
+                |attrs| (false, attrs)
+            ),
+        )),
+        tag(">"),
+    );
+
     map(
-        consumed(
-            delimited(
-                tag("<"),
-                alt((
-                    map(
-                        preceded(
-                            tag("/"),
-                            separated_list0(tag(";"), one_change)
-                        ),
-                        |changes| (true, changes)
-                    ),
-                    map(
-                        separated_list1(tag(";"), one_change),
-                        |changes| (false, changes)
-                    )
-                )),
-                tag(">"),
-            )
-        ),
+        consumed(tag),
         |(source, (is_close, changes))| ColorTag {
             source: Some(source),
             span: None,
@@ -37,86 +57,180 @@ pub fn one_color_tag<'a>(input: Input<'a>) -> ParseResult<'a, ColorTag> {
     (input)
 }
 
-/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
-#[rustfmt::skip]
-pub fn one_change<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
-    spaced(
-        alt((
-            one_change_string,
-            one_change_color256,
-            one_change_color_rgb,
-        ))
-    )
-    (input)
-}
-
-/// Parses a sub-part of a color tag, like `"red"` inside `"<red;bold>"`.
-#[rustfmt::skip]
-pub fn one_change_string<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
-    map_res(
-        recognize(
-            many1(none_of(";> "))
-        ),
-        |s: Input<'a>| s.try_into()
-    )
-    (input)
-}
-
-/// Parses a 256-color color.
-#[rustfmt::skip]
-pub fn one_change_color256<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
+/// Parses any attributes inside a color tag.
+fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
     alt((
+        style_attr,
+        map(tuple((color_kind_specifier, specified_color)), |(kind, color)| kind.to_change(color)),
+        map(color_16(Case::Lowercase), |color_16| Change::Foreground(Color::Color16(color_16))),
         map(
-            preceded(opt(tag("fg-")), u8),
-            |n| Change::Foreground(Color::Color256(Color256(n)))
+            color_256(Specified::False),
+            |(color_256, color_kind)| color_kind.unwrap().to_change(Color::Color256(color_256))
         ),
         map(
-            preceded(tag("bg-"), u8),
-            |n| Change::Background(Color::Color256(Color256(n)))
+            color_rgb(Specified::False),
+            |(color_rgb, color_kind)| color_kind.unwrap().to_change(Color::ColorRgb(color_rgb))
         ),
+        map(color_16(Case::Uppercase), |color_16| Change::Background(Color::Color16(color_16))),
     ))
     (input)
 }
 
-/// Parses an RGB color.
-#[rustfmt::skip]
-pub fn one_change_color_rgb<'a>(input: Input<'a>) -> ParseResult<'a, Change> {
-    map(
-        pair(
-            alt((
-                map(tag("rgb"), |_| true),
-                map(tag("RGB"), |_| false),
-            )),
-            delimited(
-                spaced(tag("(")),
-                tuple((
-                    u8,
-                    spaced(tag(",")),
-                    u8,
-                    spaced(tag(",")),
-                    u8,
-                )),
-                spaced(tag(")")),
-            ),
-        ),
-        |(fg, (r, _, g, _, b))| if fg {
-            Change::Foreground(Color::Rgb(ColorRgb { r, g, b }))
-        } else {
-            Change::Background(Color::Rgb(ColorRgb { r, g, b }))
-        }
+/// Parses a style attribute.
+fn style_attr<'a>(input: Input<'a>) -> Result<'a, Change> {
+    let (input, word) = alpha1(input)?;
+    let change = match word {
+        "s" | "strong" | "bold" | "em" => Change::Bold,
+        "dim" => Change::Dim,
+        "u" | "underline" => Change::Underline,
+        "i" | "italic" | "italics" => Change::Italics,
+        "blink" => Change::Blink,
+        "strike" => Change::Strike,
+        "reverse" | "rev" => Change::Reverse,
+        "conceal" | "hide" => Change::Conceal,
+        _ => { return Err(Err::Error(Error::new(input, ErrorKind::Tag, None))) }
+    };
+    Ok((input, change))
+}
+
+/// Parses specifiers like `"bg:"`.
+fn color_kind_specifier<'a>(input: Input<'a>) -> Result<'a, ColorKind> {
+    terminated(
+        spaced(alt((
+            map(alt((tag("fg"), tag("f"))), |_| ColorKind::Foreground),
+            map(alt((tag("bg"), tag("b"))), |_| ColorKind::Background),
+        ))),
+        spaced_tag(":"),
     )
     (input)
 }
 
-fn spaced<'a, P, V>(parser: P) -> impl Parser<'a, V>
-where
-    P: Parser<'a, V>,
+/// Parses a color which has been prefixed by a specifier like `"bg:"` or `"fg:"`.
+fn specified_color<'a>(input: Input<'a>) -> Result<'a, Color> {
+    alt((
+        map(color_16(Case::Lowercase), Color::Color16),
+        map(color_256(Specified::True), |(color, _)| Color::Color256(color)),
+        map(color_rgb(Specified::True), |(color, _)| Color::ColorRgb(color)),
+    ))
+    (input)
+}
+
+/// Parses a basic color like `"blue"`, `"b"`, `"blue!"`, `"bright-blue"`, with the given letter
+/// case.
+fn color_16<'a>(letter_case: Case) -> impl Parser<'a, Color16> {
+    move |input| {
+        let bright_prefix = match letter_case {
+            Case::Uppercase => "BRIGHT-",
+            Case::Lowercase => "bright-",
+        };
+        alt((
+            map(
+                preceded(tag(bright_prefix), base_color(letter_case)),
+                |base_color| Color16::new(base_color, Intensity::Bright)
+            ),
+            map(
+                pair(spaced(base_color(letter_case)), is_present(spaced(tag("!")))),
+                |(base_color, is_bright)| Color16::new(base_color, Intensity::new(is_bright))
+            )
+        ))
+        (input)
+    }
+}
+
+/// Parses a 256-color color, like `"pal(42)"`. If the color to parse is declared as "specified",
+/// the only the lowercase functions will be available.
+fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<ColorKind>)>
 {
-    delimited(
-        multispace0,
-        parser,
-        multispace0,
-    )
+    fn pal_fn<'a>(name1: &'a str, name2: &'a str, name3: &'a str) -> impl Parser<'a, u8> {
+        let function_names = alt((tag(name1), tag(name2), tag(name3)));
+        function(function_names, u8)
+    }
+
+    fn pal_lower<'a>(input: Input<'a>) -> Result<'a, Color256> {
+        map(alt((pal_fn("palette", "pal", "p"), u8)), Color256)(input)
+    }
+
+    fn pal_upper<'a>(input: Input<'a>) -> Result<'a, Color256> {
+        map(pal_fn("PALETTE", "PAL", "P"), Color256)(input)
+    }
+
+    if specified.is_true() {
+        |input| {
+            map(pal_lower, |color| (color, None))
+            (input)
+        }
+    } else {
+        |input| {
+            alt((
+                map(pal_lower, |color| (color, Some(ColorKind::Foreground))),
+                map(pal_upper, |color| (color, Some(ColorKind::Background)))
+            ))
+            (input)
+        }
+    }
+}
+
+/// Parses a true-color color, like `"rgb(10,20,30)"`. If the color to parse is declared as
+/// "specified", the only the lowercase functions will be available.
+fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<ColorKind>)> {
+    fn rgb_fn<'a>(name: &'a str) -> impl Parser<'a, ColorRgb> {
+        map(
+            function(tag(name), tuple((u8, spaced_tag(","), u8, spaced_tag(","), u8))),
+            |(r, _, g, _, b)| ColorRgb { r, g, b }
+        )
+    }
+
+    fn rgb_lower<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
+        rgb_fn("rgb")(input)
+    }
+
+    fn rgb_upper<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
+        rgb_fn("RGB")(input)
+    }
+
+    if specified.is_true() {
+        |input| {
+            map(rgb_lower, |color| (color, None))
+            (input)
+        }
+    } else {
+        |input| {
+            alt((
+                map(rgb_lower, |color| (color, Some(ColorKind::Foreground))),
+                map(rgb_upper, |color| (color, Some(ColorKind::Background)))
+            ))
+            (input)
+        }
+    }
+}
+
+/// Parses a base color name, like "blue", "red", in the given letter case.
+fn base_color<'a>(letter_case: Case) -> impl Parser<'a, BaseColor> {
+    move |input| {
+        let (input, word) = match letter_case {
+            Case::Uppercase => {
+                let (input, word) = uppercase_word(input)?;
+                (input, Cow::Owned(word.to_ascii_lowercase()))
+            }
+            Case::Lowercase => {
+                let (input, word) = lowercase_word(input)?;
+                (input, Cow::Borrowed(word))
+            }
+        };
+
+        let base_color = match word.as_ref() {
+            "k" | "black"   => BaseColor::Black,
+            "r" | "red"     => BaseColor::Red,
+            "g" | "green"   => BaseColor::Green,
+            "y" | "yellow"  => BaseColor::Yellow,
+            "b" | "blue"    => BaseColor::Blue,
+            "m" | "magenta" => BaseColor::Magenta,
+            "c" | "cyan"    => BaseColor::Cyan,
+            "w" | "white"   => BaseColor::White,
+            _ => { return Err(Err::Error(Error::new(input, ErrorKind::Tag, None))) }
+        };
+        Ok((input, base_color))
+    }
 }
 
 #[cfg(test)]
@@ -146,24 +260,25 @@ mod tests {
         }
     }
 
-    #[test]
-    fn parse_change() {
-        let change = one_change("b").unwrap().1;
-        assert_eq!(change, Change::Foreground(color16!(Blue, Normal)));
-        let change = one_change("s").unwrap().1;
-        assert_eq!(change, Change::Bold);
-    }
+    // #[test]
+    // #[ignore]
+    // fn parse_change() {
+    //     let change = one_change("b").unwrap().1;
+    //     assert_eq!(change, Change::Foreground(color16!(Blue, Normal)));
+    //     let change = one_change("s").unwrap().1;
+    //     assert_eq!(change, Change::Bold);
+    // }
 
     #[test]
     fn parse_tag() {
-        let tag = one_color_tag("<s>").unwrap().1;
+        let tag = color_tag("<s>").unwrap().1;
         assert_eq!(tag, open_tag!("<s>", [Change::Bold]));
 
-        let tag = one_color_tag("<s;y!>...").unwrap().1;
+        let tag = color_tag("<s,y!>...").unwrap().1;
         assert_eq!(
             tag,
             open_tag!(
-                "<s;y!>",
+                "<s,y!>",
                 [
                     Change::Bold,
                     Change::Foreground(color16!(Yellow, Bright)),
@@ -171,11 +286,11 @@ mod tests {
             )
         );
 
-        let tag = one_color_tag("</u;y;k;B>...").unwrap().1;
+        let tag = color_tag("</u,y,k,B>...").unwrap().1;
         assert_eq!(
             tag,
             close_tag!(
-                "</u;y;k;B>",
+                "</u,y,k,B>",
                 [
                     Change::Underline,
                     Change::Foreground(color16!(Black, Normal)),
@@ -187,48 +302,48 @@ mod tests {
 
     #[test]
     fn parse_color256() {
-        let tag = one_color_tag("<48>").unwrap().1;
+        let tag = color_tag("<48>").unwrap().1;
         assert_eq!(tag, open_tag!("<48>", [Change::Foreground(Color::Color256(Color256(48)))]));
-        let tag = one_color_tag("<fg-48>").unwrap().1;
-        assert_eq!(tag, open_tag!("<fg-48>", [Change::Foreground(Color::Color256(Color256(48)))]));
-        let tag = one_color_tag("<bg-48>").unwrap().1;
-        assert_eq!(tag, open_tag!("<bg-48>", [Change::Background(Color::Color256(Color256(48)))]));
+        let tag = color_tag("<fg:48>").unwrap().1;
+        assert_eq!(tag, open_tag!("<fg:48>", [Change::Foreground(Color::Color256(Color256(48)))]));
+        let tag = color_tag("<bg:48>").unwrap().1;
+        assert_eq!(tag, open_tag!("<bg:48>", [Change::Background(Color::Color256(Color256(48)))]));
     }
 
     #[test]
     fn parse_color_rgb() {
-        let tag = one_color_tag("<rgb(1,2,3)>").unwrap().1;
+        let tag = color_tag("<rgb(1,2,3)>").unwrap().1;
         assert_eq!(tag, open_tag!("<rgb(1,2,3)>", [
-            Change::Foreground(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+            Change::Foreground(Color::ColorRgb(ColorRgb{ r: 1, g: 2, b: 3}))
         ]));
 
-        let tag = one_color_tag("<RGB(1,2,3)>").unwrap().1;
+        let tag = color_tag("<RGB(1,2,3)>").unwrap().1;
         assert_eq!(tag, open_tag!("<RGB(1,2,3)>", [
-            Change::Background(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+            Change::Background(Color::ColorRgb(ColorRgb{ r: 1, g: 2, b: 3}))
         ]));
 
-        let tag = one_color_tag("<rgb( 1 , 2 , 3  )>").unwrap().1;
+        let tag = color_tag("<rgb( 1 , 2 , 3  )>").unwrap().1;
         assert_eq!(tag, open_tag!("<rgb( 1 , 2 , 3  )>", [
-            Change::Foreground(Color::Rgb(ColorRgb{ r: 1, g: 2, b: 3}))
+            Change::Foreground(Color::ColorRgb(ColorRgb{ r: 1, g: 2, b: 3}))
         ]));
     }
 
     #[test]
     fn spaces_in_tag() {
-        let tag = one_color_tag("<s  >").unwrap().1;
+        let tag = color_tag("<s  >").unwrap().1;
         assert_eq!(tag, open_tag!("<s  >", [Change::Bold]));
 
-        let tag = one_color_tag("<  s>").unwrap().1;
+        let tag = color_tag("<  s>").unwrap().1;
         assert_eq!(tag, open_tag!("<  s>", [Change::Bold]));
 
-        let tag = one_color_tag("<  s   > ...").unwrap().1;
+        let tag = color_tag("<  s   > ...").unwrap().1;
         assert_eq!(tag, open_tag!("<  s   >", [Change::Bold]));
 
-        let tag = one_color_tag("<  s  ;   \t y!>...").unwrap().1;
+        let tag = color_tag("<  s  ,   \t y!>...").unwrap().1;
         assert_eq!(
             tag,
             open_tag!(
-                "<  s  ;   \t y!>",
+                "<  s  ,   \t y!>",
                 [
                     Change::Bold,
                     Change::Foreground(color16!(Yellow, Bright)),
@@ -239,7 +354,7 @@ mod tests {
 
     #[test]
     fn empty_tag_is_err() {
-        assert!(one_color_tag("<>").is_err());
-        assert!(one_color_tag("<  >").is_err());
+        assert!(color_tag("<>").is_err());
+        assert!(color_tag("<  >").is_err());
     }
 }

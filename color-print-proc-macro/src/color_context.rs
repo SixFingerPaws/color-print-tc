@@ -264,16 +264,16 @@ impl StateDiff {
                 ExtColor::Normal => push_code!(DEFAULT_FOREGROUND),
                 ExtColor::Color(Color::Color16(color)) => match color.intensity {
                     Intensity::Normal => {
-                        push_code!(SET_FOREGROUND_BASE + color.base.index())
+                        push_code!(SET_FOREGROUND_BASE + color.base_color.index())
                     }
                     Intensity::Bright => {
-                        push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base.index())
+                        push_code!(SET_BRIGHT_FOREGROUND_BASE + color.base_color.index())
                     }
                 },
                 ExtColor::Color(Color::Color256(color)) => {
                     push_code!(SET_FOREGROUND, 5, color.0);
                 },
-                ExtColor::Color(Color::Rgb(color)) => {
+                ExtColor::Color(Color::ColorRgb(color)) => {
                     push_code!(SET_FOREGROUND, 2, color.r, color.g, color.b);
                 },
             }
@@ -284,16 +284,16 @@ impl StateDiff {
                 ExtColor::Normal => push_code!(DEFAULT_BACKGROUND),
                 ExtColor::Color(Color::Color16(color)) => match color.intensity {
                     Intensity::Normal => {
-                        push_code!(SET_BACKGROUND_BASE + color.base.index())
+                        push_code!(SET_BACKGROUND_BASE + color.base_color.index())
                     }
                     Intensity::Bright => {
-                        push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base.index())
+                        push_code!(SET_BRIGHT_BACKGROUND_BASE + color.base_color.index())
                     }
                 },
                 ExtColor::Color(Color::Color256(color)) => {
                     push_code!(SET_BACKGROUND, 5, color.0);
                 },
-                ExtColor::Color(Color::Rgb(color)) => {
+                ExtColor::Color(Color::ColorRgb(color)) => {
                     push_code!(SET_BACKGROUND, 2, color.r, color.g, color.b);
                 },
             }
@@ -549,6 +549,22 @@ impl TryFrom<&str> for Change {
     }
 }
 
+/// Which "kind" of color has to be changed.
+#[derive(Debug, PartialEq, Clone)]
+pub enum ColorKind {
+    Background,
+    Foreground,
+}
+
+impl ColorKind {
+    pub fn to_change(&self, color: Color) -> Change {
+        match self {
+            Self::Foreground => Change::Foreground(color),
+            Self::Background => Change::Background(color),
+        }
+    }
+}
+
 /// An "extended" color, which can be either a real color or the "normal", default color.
 #[derive(Debug, PartialEq, Clone)]
 pub enum ExtColor {
@@ -566,19 +582,19 @@ impl Default for ExtColor {
 pub enum Color {
     Color16(Color16),
     Color256(Color256),
-    Rgb(ColorRgb),
+    ColorRgb(ColorRgb),
 }
 
 /// A terminal color.
 #[derive(Debug, PartialEq, Clone)]
 pub struct Color16 {
-    base: BaseColor,
+    base_color: BaseColor,
     intensity: Intensity,
 }
 
 impl Color16 {
-    pub fn new(base: BaseColor, intensity: Intensity) -> Self {
-        Self { base, intensity }
+    pub fn new(base_color: BaseColor, intensity: Intensity) -> Self {
+        Self { base_color, intensity }
     }
 
     /// Converts a color to a terminfo constant name (available in the `color-print` package).
@@ -594,7 +610,7 @@ impl Color16 {
             constant.push_str("BRIGHT_");
         }
 
-        constant.push_str(self.base.uppercase_str());
+        constant.push_str(self.base_color.uppercase_str());
 
         constant
     }
@@ -605,6 +621,16 @@ impl Color16 {
 pub enum Intensity {
     Normal,
     Bright,
+}
+
+impl Intensity {
+    pub fn new(is_bright: bool) -> Self {
+        if is_bright {
+            Self::Bright
+        } else {
+            Self::Normal
+        }
+    }
 }
 
 /// A "base" terminal color, which has to be completed with an [`Intensity`] in order to describe a
@@ -680,7 +706,7 @@ mod tests {
         macro_rules! apply_tag {
             ($s:expr) => {
                 context
-                    .terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+                    .terminfo_apply_tags(vec![color_tag($s).unwrap().1])
                     .unwrap()
             };
         }
@@ -707,7 +733,7 @@ mod tests {
         macro_rules! apply_tag {
             ($s:expr) => {
                 context
-                    .terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+                    .terminfo_apply_tags(vec![color_tag($s).unwrap().1])
                     .unwrap()
             };
         }
@@ -733,7 +759,7 @@ mod tests {
 
         macro_rules! apply_tag {
             ($s:expr) => {
-                context.terminfo_apply_tags(vec![one_color_tag($s).unwrap().1])
+                context.terminfo_apply_tags(vec![color_tag($s).unwrap().1])
             };
         }
 

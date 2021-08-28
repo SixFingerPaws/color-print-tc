@@ -10,7 +10,7 @@ use syn::{
 
 use crate::color_context::ColorTag;
 use crate::error::{Error, SpanError};
-use crate::parse::color_tag::one_color_tag;
+use crate::parse::color_tag::color_tag;
 use crate::util::{self, inner_span};
 use format_arg::FormatArg;
 
@@ -145,7 +145,7 @@ pub fn parse_format_string<'a>(
                 } else if c == '>' {
                     // The end of a color code:
                     let tag_input = &input[tag_start..i + 1];
-                    let mut tag = one_color_tag(tag_input)
+                    let mut tag = color_tag(tag_input)
                         .map_err(|_| err!([tag_input] UnknownTag(tag_input.to_string())))?
                         .1;
                     tag.set_span(span!(tag_input));

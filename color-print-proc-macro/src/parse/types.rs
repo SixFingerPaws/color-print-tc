@@ -1,0 +1,50 @@
+use std::fmt;
+
+use super::nom_prelude::complete::{
+    ErrorKind, ParseError,
+    IResult,
+};
+
+pub type Input<'a> = &'a str;
+pub type Result<'a, V> = IResult<Input<'a>, V, Error<'a>>;
+
+pub trait Parser<'a, V>: FnMut(Input<'a>) -> Result<'a, V> {}
+
+impl<'a, V, F> Parser<'a, V> for F
+    where F: FnMut(Input<'a>) -> Result<'a, V>
+{}
+
+#[derive(Debug, PartialEq)]
+pub enum ErrorDetail {
+}
+
+impl fmt::Display for ErrorDetail {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "TODO") // TODO
+    }
+}
+
+/// Replacement to [`nom::error::Error`].
+#[derive(Debug, PartialEq)]
+pub struct Error<'a> {
+    pub input: Input<'a>,
+    pub code: ErrorKind,
+    pub detail: Option<ErrorDetail>,
+}
+
+impl<'a> Error<'a> {
+    pub fn new(input: &'a str, code: ErrorKind, detail: Option<ErrorDetail>) -> Self {
+        Error { input, code, detail }
+    }
+}
+
+/// Mandatory [`ParseError`] implementation.
+impl<'a> ParseError<Input<'a>> for Error<'a> {
+    fn from_error_kind(input: Input<'a>, kind: ErrorKind) -> Self {
+        Error { input, code: kind, detail: None }
+    }
+
+    fn append(_: Input<'a>, _: ErrorKind, other: Self) -> Self {
+        other
+    }
+}
