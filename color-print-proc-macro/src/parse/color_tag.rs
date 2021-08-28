@@ -34,11 +34,11 @@ pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
         tag("<"),
         alt((
             map(
-                preceded(tag("/"), spaced(separated_list0(spaced_tag(","), spaced(attr)))),
+                preceded(tag("/"), spaced(separated_list0(stag(","), spaced(attr)))),
                 |attrs| (true, attrs)
             ),
             map(
-                separated_list1(spaced_tag(","), spaced(attr)),
+                separated_list1(stag(","), spaced(attr)),
                 |attrs| (false, attrs)
             ),
         )),
@@ -100,7 +100,7 @@ fn color_kind_specifier<'a>(input: Input<'a>) -> Result<'a, ColorKind> {
             map(alt((tag("fg"), tag("f"))), |_| ColorKind::Foreground),
             map(alt((tag("bg"), tag("b"))), |_| ColorKind::Background),
         ))),
-        spaced_tag(":"),
+        stag(":"),
     )
     (input)
 }
@@ -175,7 +175,7 @@ fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<Colo
 fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<ColorKind>)> {
     fn rgb_fn<'a>(name: &'a str) -> impl Parser<'a, ColorRgb> {
         map(
-            function(tag(name), tuple((u8, spaced_tag(","), u8, spaced_tag(","), u8))),
+            function(tag(name), tuple((u8, stag(","), u8, stag(","), u8))),
             |(r, _, g, _, b)| ColorRgb { r, g, b }
         )
     }

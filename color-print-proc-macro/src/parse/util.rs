@@ -1,6 +1,7 @@
 use super::nom_prelude::complete::*;
 use super::{Parser, Result, Input, Error};
 
+/// Creates a parser which accpets spaces around the original parsed input.
 pub fn spaced<'a, P, V>(parser: P) -> impl Parser<'a, V>
 where
     P: Parser<'a, V>,
@@ -12,10 +13,12 @@ where
     )
 }
 
-pub fn spaced_tag<'a>(s: &'a str) -> impl Parser<'a, &'a str> {
+/// Parsed a spaced tag.
+pub fn stag<'a>(s: &'a str) -> impl Parser<'a, &'a str> {
     spaced(tag(s))
 }
 
+/// Creates a parser which makes the parser optional and returns true if the parse was successful.
 pub fn is_present<'a, P, V>(parser: P) -> impl Parser<'a, bool>
 where
     P: Parser<'a, V>,
@@ -23,21 +26,20 @@ where
     map(opt(parser), |v| v.is_some())
 }
 
-pub fn function<'a, PV, N, P>(name: N, parser: P) -> impl Parser<'a, PV>
+/// Creates a parser which parses a function call.
+pub fn function<'a, PV, N, P>(word_parser: N, parser: P) -> impl Parser<'a, PV>
 where
     N: Parser<'a, &'a str>,
     P: Parser<'a, PV>,
 {
     preceded(
-        word(name),
-        delimited(
-            spaced_tag("("),
-            parser,
-            spaced_tag(")"),
-        )
+        word(word_parser),
+        delimited(stag("("), parser, stag(")"))
     )
 }
 
+/// Parses a word made only by alpha characters ('a' => 'z' and 'A' => 'Z'), and checks if this
+/// word matches exactly the given parser.
 pub fn word<'a, P>(mut word_parser: P) -> impl Parser<'a, &'a str>
 where
     P: Parser<'a, &'a str>,
@@ -57,6 +59,7 @@ where
     }
 }
 
+/// Parses an uppercase word.
 pub fn uppercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
     let (input, word) = alpha1(input)?;
     if word.chars().all(|c| c >= 'A' && c <= 'Z') {
@@ -66,6 +69,7 @@ pub fn uppercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
     }
 }
 
+/// Parses a lowercase word.
 pub fn lowercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
     let (input, word) = alpha1(input)?;
     if word.chars().all(|c| c >= 'a' && c <= 'z') {
