@@ -1,8 +1,7 @@
 use std::fmt;
 
 use super::nom_prelude::complete::{
-    ErrorKind, ParseError,
-    IResult,
+    ErrorKind, ParseError, IResult, FromExternalError,
 };
 
 pub type Input<'a> = &'a str;
@@ -47,4 +46,10 @@ impl<'a> ParseError<Input<'a>> for Error<'a> {
     fn append(_: Input<'a>, _: ErrorKind, other: Self) -> Self {
         other
     }
+}
+
+impl<'a, E> FromExternalError<Input<'a>, E> for Error<'a> {
+  fn from_external_error(input: Input<'a>, kind: ErrorKind, _e: E) -> Self {
+    Error { input, code: kind, detail: None }
+  }
 }

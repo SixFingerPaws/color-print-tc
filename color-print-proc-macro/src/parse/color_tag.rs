@@ -190,18 +190,38 @@ fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<Colo
 
     if specified.is_true() {
         |input| {
-            map(rgb_lower, |color| (color, None))
+            map(alt((rgb_lower, hex_rgb_color)), |color| (color, None))
             (input)
         }
     } else {
         |input| {
             alt((
                 map(rgb_lower, |color| (color, Some(ColorKind::Foreground))),
-                map(rgb_upper, |color| (color, Some(ColorKind::Background)))
+                map(rgb_upper, |color| (color, Some(ColorKind::Background))),
+                map(hex_rgb_color, |color| (color, Some(ColorKind::Foreground))),
             ))
             (input)
         }
     }
+}
+
+/// Parses an HTML-like color like `"#aabbcc"`.
+fn hex_rgb_color<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
+    fn component<'a>(input: Input<'a>) -> Result<'a, u8> {
+        map_res(
+            take_while_m_n(2, 2, |c: char| c.is_digit(16)),
+            |input| u8::from_str_radix(input, 16)
+        )(input)
+    }
+
+    map(
+        preceded(
+            tag("#"),
+            tuple((component, component, component))
+        ),
+        |(r, g ,b)| ColorRgb { r, g, b }
+    )
+    (input)
 }
 
 /// Parses a base color name, like "blue", "red", in the given letter case.
@@ -308,6 +328,8 @@ mod tests {
         assert_eq!(tag, open_tag!("<fg:48>", [Change::Foreground(Color::Color256(Color256(48)))]));
         let tag = color_tag("<bg:48>").unwrap().1;
         assert_eq!(tag, open_tag!("<bg:48>", [Change::Background(Color::Color256(Color256(48)))]));
+        let tag = color_tag("<PAL(48)>").unwrap().1;
+        assert_eq!(tag, open_tag!("<PAL(48)>", [Change::Background(Color::Color256(Color256(48)))]));
     }
 
     #[test]
@@ -325,6 +347,11 @@ mod tests {
         let tag = color_tag("<rgb( 1 , 2 , 3  )>").unwrap().1;
         assert_eq!(tag, open_tag!("<rgb( 1 , 2 , 3  )>", [
             Change::Foreground(Color::ColorRgb(ColorRgb{ r: 1, g: 2, b: 3}))
+        ]));
+
+        let tag = color_tag("<  #102030 >").unwrap().1;
+        assert_eq!(tag, open_tag!("<  #102030 >", [
+            Change::Foreground(Color::ColorRgb(ColorRgb{ r: 16, g: 32, b: 48}))
         ]));
     }
 
