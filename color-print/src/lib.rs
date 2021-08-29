@@ -24,7 +24,7 @@
 //! By default, the provided macros will replace the color tags found in the format string by ANSI
 //! hexadecimal escape codes. E.g.:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("HELLO <green>WORLD</green>")
@@ -33,7 +33,7 @@
 //!
 //! will be replaced by:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! println!("HELLO \u{1b}[31mWORLD\u{1b}[39m")
@@ -71,7 +71,7 @@
 //!
 //! ## Basic example
 //!
-//! ``` rust
+//! ```
 //! use color_print::cprintln;
 //! cprintln!("Hello <green>world</green>!");
 //! ```
@@ -83,7 +83,7 @@
 //!
 //! So, it is also possible to close the last open tag simply with `</>`:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("Hello <green>world</>!");
@@ -95,7 +95,7 @@
 //! Multiple styles and color(s) can be combined into a single tag by separating them with the `,`
 //! comma character:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("This a <green,bold>green and bold text</green,bold>.");
@@ -112,7 +112,7 @@
 //! Any tag can be nested with any other, as long as the closing tags match correctly (following
 //! the basic rules of nesting for HTML tags):
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("<green>This is green, <bold>then green and bold</bold>, then green again</green>");
@@ -129,7 +129,7 @@
 //! Tags which have not been closed manually will be closed automatically, which means that the
 //! ANSI sequences needed to go back to the original state will be added:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! // The two following lines are strictly equivalent:
@@ -142,7 +142,7 @@
 //!
 //! As for `{` and `}`, the chars `<` and `>` have to be doubled in order to display them verbatim:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("This is an angle bracket character: <<, and here is another one: >>");
@@ -157,7 +157,7 @@
 //!
 //! E.g., several nested `<bold>` tags will only produce one bold ANSI sequence:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! cprintln!("<bold><bold>A <bold,blue>B C D</> E</></>")
@@ -166,13 +166,13 @@
 //!
 //! will be replaced by:
 //!
-//! ``` rust
+//! ```
 //! # use color_print::cprintln;
 //! # fn main() {
 //! println!("\u{1b}[1mA \u{1b}[34mB C D\u{1b}[39m E\u{1b}[22m")
 //! //        ^-------^  ^--------^     ^--------^  ^--------^
-//! //          bold        blue          color        bold
-//! //                                    reset        reset
+//! //          bold        blue           color       bold
+//! //                                     reset       reset
 //! # }
 //! ```
 //!
