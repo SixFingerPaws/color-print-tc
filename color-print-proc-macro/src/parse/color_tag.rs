@@ -1,7 +1,7 @@
 use std::borrow::Cow;
 
 use super::nom_prelude::complete::*;
-use super::{Input, Result, Error, Parser};
+use super::{Input, Result, Error, Parser, ErrorDetail};
 use super::util::*;
 use crate::color_context::{
     Change, ChangeSet, Color, Color16, Color256, ColorRgb, ColorTag, ColorKind, BaseColor, Intensity,
@@ -51,21 +51,23 @@ pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
         ),
     ));
 
-    map(
-        consumed(tag),
-        |(source, (is_close, changes))| ColorTag {
-            source: Some(source),
-            span: None,
-            is_close,
-            change_set: ChangeSet::from(changes.as_ref()),
-        }
-    )
-    (input)
+    with_failure_message(
+        map(
+            consumed(tag),
+            |(source, (is_close, changes))| ColorTag {
+                source: Some(source),
+                span: None,
+                is_close,
+                change_set: ChangeSet::from(changes.as_ref()),
+            }
+        ),
+        "Unable to parse this tag"
+    )(input)
 }
 
 /// Parses any attributes inside a color tag.
 fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
-    let parser = alt((
+    let mut parser = alt((
         style_attr,
         map(tuple((color_kind_specifier, specified_color)), |(kind, color)| kind.to_change(color)),
         map(color_16(Case::Lowercase), |color_16| Change::Foreground(Color::Color16(color_16))),
@@ -80,7 +82,19 @@ fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
         map(color_16(Case::Uppercase), |color_16| Change::Background(Color::Color16(color_16))),
     ));
 
-    with_failure_message(parser, "Unknown color attribute")(input)
+    parser(input).map_err(|e| {
+        match e {
+            Err::Error(_) => {
+                let msg = if alphanumeric1::<&'a str, Error>(input).is_ok() {
+                    "Unknown color attribute"
+                } else {
+                    "Unable to parse this attribute"
+                };
+                Err::Failure(Error::new(input, ErrorKind::Alpha, Some(ErrorDetail::new(input, msg))))
+            }
+            e => e
+        }
+    })
 }
 
 /// Parses a style attribute.
@@ -208,7 +222,10 @@ fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<Colo
         map(
             function(
                 tag(name),
-                tuple((component, stag(","), component, stag(","), component)),
+                with_failure_message(
+                    tuple((component, stag(","), component, stag(","), component)),
+                    "Wrong arguments: expects 3 numbers between 0 and 255, separated by commas"
+                )
             ),
             |(r, _, g, _, b)| ColorRgb { r, g, b }
         )
@@ -252,7 +269,10 @@ fn hex_rgb_color<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
     map(
         preceded(
             tag("#"),
-            with_failure_message(tuple((component, component, component)), "Bad hexadecimal code")
+            with_failure_message(
+                tuple((component, component, component)),
+                "Bad hexadecimal color code"
+            )
         ),
         |(r, g ,b)| ColorRgb { r, g, b }
     )
@@ -315,14 +335,13 @@ mod tests {
         }
     }
 
-    // #[test]
-    // #[ignore]
-    // fn parse_change() {
-    //     let change = one_change("b").unwrap().1;
-    //     assert_eq!(change, Change::Foreground(color16!(Blue, Normal)));
-    //     let change = one_change("s").unwrap().1;
-    //     assert_eq!(change, Change::Bold);
-    // }
+    #[test]
+    fn parse_change() {
+        let change = attr("b").unwrap().1;
+        assert_eq!(change, Change::Foreground(color16!(Blue, Normal)));
+        let change = attr("s").unwrap().1;
+        assert_eq!(change, Change::Bold);
+    }
 
     #[test]
     fn parse_tag() {

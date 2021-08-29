@@ -153,7 +153,8 @@ pub fn parse_format_string<'a>(
                                 Err::Failure(parse::Error { detail: Some(d), .. }) => {
                                     (d.input, Error::ParseTag(d.message))
                                 }
-                                _ => (tag_input, Error::UnknownTag(tag_input.to_string())),
+                                // Should never happen:
+                                _ => (tag_input, Error::UnableToParseTag(tag_input.to_string())),
                             };
                             err!([input] error)
                         })?

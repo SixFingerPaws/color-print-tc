@@ -67,7 +67,11 @@ where
 {
     preceded(
         word(word_parser),
-        delimited(stag("("), parser, stag(")"))
+        delimited(
+            with_failure_message(stag("("), "Missing opening brace"),
+            parser,
+            with_failure_message(stag(")"), "Missing closing brace")
+        )
     )
 }
 
