@@ -90,9 +90,9 @@ Multiple styles and color(s) can be combined into a single tag by separating the
 comma character:
 
 ``` rust
-cprintln!("This a <green;bold>green and bold text</green;bold>.");
+cprintln!("This a <green,bold>green and bold text</green;bold>.");
 // The same, but closing with the </> tag:
-cprintln!("This a <green;bold>green and bold text</>.");
+cprintln!("This a <green,bold>green and bold text</>.");
 ```
 
 Of course, combining multiple foreground colors or multiple background colors into the same tag
