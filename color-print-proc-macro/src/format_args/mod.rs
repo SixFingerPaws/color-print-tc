@@ -10,7 +10,7 @@ use syn::{
 
 use crate::color_context::ColorTag;
 use crate::error::{Error, SpanError};
-use crate::parse::color_tag::color_tag;
+use crate::parse;
 use crate::util::{self, inner_span};
 use format_arg::FormatArg;
 
@@ -91,8 +91,8 @@ pub fn parse_format_string<'a>(
         ($inside:expr) => { inner_span(input, lit_str, $inside) };
     }
     macro_rules! err {
-        ([$inside:expr] $($e:tt)*) => { SpanError::new(Error::$($e)*, Some(span!($inside))) };
-        ($($e:tt)*) => { SpanError::new(Error::$($e)*, Some(lit_str.span())) };
+        ([$inside:expr] $($e:tt)*) => { SpanError::new($($e)*, Some(span!($inside))) };
+        ($($e:tt)*) => { SpanError::new($($e)*, Some(lit_str.span())) };
     }
 
     let mut context = Context::Text(0);
@@ -145,8 +145,18 @@ pub fn parse_format_string<'a>(
                 } else if c == '>' {
                     // The end of a color code:
                     let tag_input = &input[tag_start..i + 1];
-                    let mut tag = color_tag(tag_input)
-                        .map_err(|_| err!([tag_input] UnknownTag(tag_input.to_string())))?
+                    let mut tag = parse::color_tag(tag_input)
+                        .map_err(|e| {
+                            use crate::parse::nom_prelude::complete::Err;
+                            let (input, error) = match e {
+                                Err::Error(parse::Error { detail: Some(d), .. }) |
+                                Err::Failure(parse::Error { detail: Some(d), .. }) => {
+                                    (d.input, Error::ParseTag(d.message))
+                                }
+                                _ => (tag_input, Error::UnknownTag(tag_input.to_string())),
+                            };
+                            err!([input] error)
+                        })?
                         .1;
                     tag.set_span(span!(tag_input));
                     nb_open_tags += if tag.is_close { -1 } else { 1 };
@@ -181,7 +191,7 @@ pub fn parse_format_string<'a>(
 
             Ok(nodes)
         }
-        Context::Placeholder(start) => Err(err!([&input[start..]] UnclosedPlaceholder)),
-        Context::Color(start) => Err(err!([&input[start..]] UnclosedTag)),
+        Context::Placeholder(start) => Err(err!([&input[start..]] Error::UnclosedPlaceholder)),
+        Context::Color(start) => Err(err!([&input[start..]] Error::UnclosedTag)),
     }
 }

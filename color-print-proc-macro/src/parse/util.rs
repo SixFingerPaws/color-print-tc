@@ -1,5 +1,38 @@
 use super::nom_prelude::complete::*;
-use super::{Parser, Result, Input, Error};
+use super::{Parser, Result, Input, Error, ErrorDetail};
+
+/// Transforms an error into a failure, while adding a message in the error detail.
+pub fn with_failure_message<'a, P, V>(mut parser: P, message: &'a str) -> impl Parser<'a, V>
+where
+    P: Parser<'a, V>,
+{
+    move |input: Input<'a>| parser(input).map_err(
+        |nom_err: Err<Error>| match nom_err {
+            Err::Error(e) => {
+                Err::Failure(e.with_detail(ErrorDetail::new(input, message)))
+            }
+            e => e,
+        }
+    )
+}
+
+/// Checks if the first parser succeeds, then parses the input with the second parser. If an error
+/// is encountered with the second parser, then a failure message is thrown.
+pub fn check_parser_before_failure<'a, C, CV, P, PV>(
+    mut check_parser: C,
+    mut parser: P,
+    failure_msg: &'a str
+) -> impl Parser<'a, PV>
+where
+    C: Parser<'a, CV>,
+    P: Parser<'a, PV>,
+{
+    move |input| {
+        check_parser(input)?;
+        with_failure_message(|input| { parser(input) }, failure_msg)
+        (input)
+    }
+}
 
 /// Creates a parser which accpets spaces around the original parsed input.
 pub fn spaced<'a, P, V>(parser: P) -> impl Parser<'a, V>

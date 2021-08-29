@@ -13,13 +13,22 @@ impl<'a, V, F> Parser<'a, V> for F
     where F: FnMut(Input<'a>) -> Result<'a, V>
 {}
 
-#[derive(Debug, PartialEq)]
-pub enum ErrorDetail {
+#[derive(Debug, PartialEq, Clone)]
+pub struct ErrorDetail<'a> {
+    pub input: &'a str,
+    pub message: String,
 }
 
-impl fmt::Display for ErrorDetail {
+impl<'a> ErrorDetail<'a> {
+    pub fn new(input: &'a str, message: &str) -> Self {
+        let input = &input[..input.len().min(1)];
+        Self { input, message: message.to_owned() }
+    }
+}
+
+impl<'a> fmt::Display for ErrorDetail<'a> {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "TODO") // TODO
+        write!(f, "{}", self.message)
     }
 }
 
@@ -28,12 +37,16 @@ impl fmt::Display for ErrorDetail {
 pub struct Error<'a> {
     pub input: Input<'a>,
     pub code: ErrorKind,
-    pub detail: Option<ErrorDetail>,
+    pub detail: Option<ErrorDetail<'a>>,
 }
 
 impl<'a> Error<'a> {
-    pub fn new(input: &'a str, code: ErrorKind, detail: Option<ErrorDetail>) -> Self {
+    pub fn new(input: &'a str, code: ErrorKind, detail: Option<ErrorDetail<'a>>) -> Self {
         Error { input, code, detail }
+    }
+
+    pub fn with_detail(&self, detail: ErrorDetail<'a>) -> Self {
+        Error { input: self.input, code: self.code, detail: Some(detail) }
     }
 }
 

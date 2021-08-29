@@ -48,8 +48,10 @@ pub enum Error {
     Parse(String),
     /// The first macro argument is not a string literal.
     MustBeStringLiteral,
-    /// A tag name does not exist.
+    /// A tag name does not exist. TODO: remove this error, replace by `UnknownAttribute`
     UnknownTag(String),
+    /// An error occured while parsing a color tag.
+    ParseTag(String),
     /// A "{" character has not been closed in the format string.
     UnclosedPlaceholder,
     /// A "<" character has not been closed in the format string.
@@ -72,6 +74,7 @@ impl fmt::Display for Error {
             Self::Parse(msg) => msg.clone(),
             Self::MustBeStringLiteral => "Format string must be a string literal".to_owned(),
             Self::UnknownTag(tag) => format!("Unknown color tag: {}", tag),
+            Self::ParseTag(detail) => detail.clone(),
             Self::UnclosedPlaceholder => "Unclosed placeholder".to_owned(),
             Self::UnclosedTag => "Unclosed color tag".to_owned(),
             Self::NoTagToClose => "No color tag to close".to_owned(),

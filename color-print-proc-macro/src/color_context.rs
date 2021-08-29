@@ -696,7 +696,7 @@ mod tests {
     #[cfg(feature = "terminfo")]
     use super::*;
     #[cfg(feature = "terminfo")]
-    use crate::parse::color_tag::*;
+    use crate::parse::color_tag;
 
     #[test]
     #[cfg(feature = "terminfo")]

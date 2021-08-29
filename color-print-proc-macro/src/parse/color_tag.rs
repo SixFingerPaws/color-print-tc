@@ -30,20 +30,26 @@ enum Case {
 
 /// Parses a color tag.
 pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
-    let tag = delimited(
-        tag("<"),
-        alt((
-            map(
-                preceded(tag("/"), spaced(separated_list0(stag(","), spaced(attr)))),
-                |attrs| (true, attrs)
-            ),
-            map(
-                separated_list1(stag(","), spaced(attr)),
-                |attrs| (false, attrs)
-            ),
-        )),
-        tag(">"),
-    );
+    let tag = alt((
+        map(
+            tuple((tag("</"), space0, tag(">"))),
+            |_| (true, vec![])
+        ),
+        delimited(
+            tag("<"),
+            alt((
+                map(
+                    preceded(tag("/"), spaced(separated_list1(stag(","), spaced(attr)))),
+                    |attrs| (true, attrs)
+                ),
+                map(
+                    separated_list1(stag(","), spaced(attr)),
+                    |attrs| (false, attrs)
+                ),
+            )),
+            tag(">"),
+        ),
+    ));
 
     map(
         consumed(tag),
@@ -59,7 +65,7 @@ pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
 
 /// Parses any attributes inside a color tag.
 fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
-    alt((
+    let parser = alt((
         style_attr,
         map(tuple((color_kind_specifier, specified_color)), |(kind, color)| kind.to_change(color)),
         map(color_16(Case::Lowercase), |color_16| Change::Foreground(Color::Color16(color_16))),
@@ -72,8 +78,9 @@ fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
             |(color_rgb, color_kind)| color_kind.unwrap().to_change(Color::ColorRgb(color_rgb))
         ),
         map(color_16(Case::Uppercase), |color_16| Change::Background(Color::Color16(color_16))),
-    ))
-    (input)
+    ));
+
+    with_failure_message(parser, "Unknown color attribute")(input)
 }
 
 /// Parses a style attribute.
@@ -95,23 +102,30 @@ fn style_attr<'a>(input: Input<'a>) -> Result<'a, Change> {
 
 /// Parses specifiers like `"bg:"`.
 fn color_kind_specifier<'a>(input: Input<'a>) -> Result<'a, ColorKind> {
-    terminated(
-        spaced(alt((
-            map(alt((tag("fg"), tag("f"))), |_| ColorKind::Foreground),
-            map(alt((tag("bg"), tag("b"))), |_| ColorKind::Background),
-        ))),
-        stag(":"),
+    check_parser_before_failure(
+        pair(spaced(alpha1), stag(":")),
+        terminated(
+            alt((
+                map(word(alt((tag("fg"), tag("f")))), |_| ColorKind::Foreground),
+                map(word(alt((tag("bg"), tag("b")))), |_| ColorKind::Background),
+            )),
+            stag(":"),
+        ),
+        "Unknown specifier, allowed specifiers are \"bg\" or \"fg\" (shortcuts: \"b\" or \"f\")"
     )
     (input)
 }
 
 /// Parses a color which has been prefixed by a specifier like `"bg:"` or `"fg:"`.
 fn specified_color<'a>(input: Input<'a>) -> Result<'a, Color> {
-    alt((
-        map(color_16(Case::Lowercase), Color::Color16),
-        map(color_256(Specified::True), |(color, _)| Color::Color256(color)),
-        map(color_rgb(Specified::True), |(color, _)| Color::ColorRgb(color)),
-    ))
+    with_failure_message(
+        alt((
+            map(color_16(Case::Lowercase), Color::Color16),
+            map(color_256(Specified::True), |(color, _)| Color::Color256(color)),
+            map(color_rgb(Specified::True), |(color, _)| Color::ColorRgb(color)),
+        )),
+        "Unknown color"
+    )
     (input)
 }
 
@@ -141,13 +155,25 @@ fn color_16<'a>(letter_case: Case) -> impl Parser<'a, Color16> {
 /// the only the lowercase functions will be available.
 fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<ColorKind>)>
 {
+    const PALETTE_FAILURE_MESSAGE: &str = "Palette color must a number between 0 and 255";
+
+    fn pal_color<'a>(input: Input<'a>) -> Result<'a, u8> {
+        with_failure_message(u8, PALETTE_FAILURE_MESSAGE)(input)
+    }
+
     fn pal_fn<'a>(name1: &'a str, name2: &'a str, name3: &'a str) -> impl Parser<'a, u8> {
         let function_names = alt((tag(name1), tag(name2), tag(name3)));
-        function(function_names, u8)
+        function(
+            function_names,
+            with_failure_message(pal_color, PALETTE_FAILURE_MESSAGE)
+        )
     }
 
     fn pal_lower<'a>(input: Input<'a>) -> Result<'a, Color256> {
-        map(alt((pal_fn("palette", "pal", "p"), u8)), Color256)(input)
+        map(alt((
+            pal_fn("palette", "pal", "p"),
+            check_parser_before_failure(digit1, u8, PALETTE_FAILURE_MESSAGE)
+        )), Color256)(input)
     }
 
     fn pal_upper<'a>(input: Input<'a>) -> Result<'a, Color256> {
@@ -173,9 +199,17 @@ fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<Colo
 /// Parses a true-color color, like `"rgb(10,20,30)"`. If the color to parse is declared as
 /// "specified", the only the lowercase functions will be available.
 fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<ColorKind>)> {
+    fn component<'a>(input: Input<'a>) -> Result<'a, u8> {
+        with_failure_message(u8, "Bad RGB color component: must be a number between 0 and 255")
+        (input)
+    }
+
     fn rgb_fn<'a>(name: &'a str) -> impl Parser<'a, ColorRgb> {
         map(
-            function(tag(name), tuple((u8, stag(","), u8, stag(","), u8))),
+            function(
+                tag(name),
+                tuple((component, stag(","), component, stag(","), component)),
+            ),
             |(r, _, g, _, b)| ColorRgb { r, g, b }
         )
     }
@@ -211,13 +245,14 @@ fn hex_rgb_color<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
         map_res(
             take_while_m_n(2, 2, |c: char| c.is_digit(16)),
             |input| u8::from_str_radix(input, 16)
-        )(input)
+        )
+        (input)
     }
 
     map(
         preceded(
             tag("#"),
-            tuple((component, component, component))
+            with_failure_message(tuple((component, component, component)), "Bad hexadecimal code")
         ),
         |(r, g ,b)| ColorRgb { r, g, b }
     )
