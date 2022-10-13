@@ -24,14 +24,14 @@ checksum = "baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd"
 name = "color-print"
 version = "0.3.2"
 dependencies = [
- "color-print-proc-macro 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "color-print-proc-macro 0.3.2 (registry+https://github.com/rust-lang/crates.io-index)",
  "lazy_static",
  "terminfo",
 ]
 
 [[package]]
 name = "color-print-proc-macro"
-version = "0.3.0"
+version = "0.3.2"
 dependencies = [
  "nom 7.1.1",
  "proc-macro2",
@@ -41,9 +41,9 @@ dependencies = [
 
 [[package]]
 name = "color-print-proc-macro"
-version = "0.3.0"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "501c3ab6ced7d5283481bf39e8b99d73a2596e78651e52610d765b617d560cea"
+checksum = "507bd1512f138b556580f98497ed5e2749a726941761fd85d2b19c62cafa9f06"
 dependencies = [
  "nom 7.1.1",
  "proc-macro2",
