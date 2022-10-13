@@ -28,6 +28,9 @@ pub fn literal_string(s: &str) -> LitStr {
     LitStr::new(s, Span::call_site())
 }
 
+/// Unfortunately, unless a nightly compiler is used, this function will actually only return the
+/// original input span.
+///
 /// Returns the subspan corresponding to the range of `inside` inside `input`, considering that:
 ///  - `input` is exactly `&input_lit_str.value()`,
 ///  - `inside` is a subslice of `input`,
@@ -37,7 +40,7 @@ pub fn literal_string(s: &str) -> LitStr {
 pub fn inner_span<'a>(input: &'a str, input_lit_str: &LitStr, inside: &'a str) -> Span {
     let input_offset = (inside.as_ptr() as usize) - (input.as_ptr() as usize);
     let range = input_offset + 1..input_offset + inside.len() + 1;
-    subspan(input_lit_str.span(), range).unwrap()
+    subspan(input_lit_str.span(), range).unwrap_or_else(|| input_lit_str.span())
 }
 
 /// Returns a subspan of the given span.
