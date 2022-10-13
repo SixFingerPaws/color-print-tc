@@ -1,6 +1,6 @@
 [package]
 name = "color-print"
-version = "0.3.3"
+version = "0.3.4"
 edition = "2018"
 authors = ["Johann David <johann.david.dev@protonmail.com>"]
 license = "MIT OR Apache-2.0"
@@ -17,6 +17,6 @@ terminfo = [
 ]
 
 [dependencies]
-color-print-proc-macro = "0.3.2"
+color-print-proc-macro = "0.3.4"
 lazy_static = { version = "1.4", optional = true }
 terminfo_crate = { version = "0.7.3", optional = true, package = "terminfo" }
