@@ -147,7 +147,7 @@ pub fn parse_format_string<'a>(
                     let tag_input = &input[tag_start..i + 1];
                     let mut tag = parse::color_tag(tag_input)
                         .map_err(|e| {
-                            use crate::parse::nom_prelude::complete::Err;
+                            use nom::Err;
                             let (input, error) = match e {
                                 Err::Error(parse::Error { detail: Some(d), .. }) |
                                 Err::Failure(parse::Error { detail: Some(d), .. }) => {

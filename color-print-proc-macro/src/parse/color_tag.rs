@@ -1,6 +1,15 @@
 use std::borrow::Cow;
 
-use super::nom_prelude::complete::*;
+use nom::{
+    Err,
+    branch::alt,
+    bytes::complete::{tag, take_while_m_n},
+    character::complete::{space0, alphanumeric1, alpha1, u8, digit1},
+    combinator::{consumed, map, map_res},
+    multi::separated_list1,
+    sequence::{tuple, delimited, preceded, pair, terminated}, error::ErrorKind,
+};
+
 use super::{Input, Result, Error, Parser, ErrorDetail};
 use super::util::*;
 use crate::color_context::{

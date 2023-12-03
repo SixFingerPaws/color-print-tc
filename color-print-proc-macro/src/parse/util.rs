@@ -1,4 +1,12 @@
-use super::nom_prelude::complete::*;
+use nom::{
+    Err,
+    sequence::{delimited, preceded},
+    character::complete::{multispace0, alpha1},
+    bytes::complete::tag,
+    combinator::{map, opt},
+    error::ErrorKind,
+};
+
 use super::{Parser, Result, Input, Error, ErrorDetail};
 
 /// Transforms an error into a failure, while adding a message in the error detail.

@@ -1,7 +1,8 @@
 use std::fmt;
 
-use super::nom_prelude::complete::{
-    ErrorKind, ParseError, IResult, FromExternalError,
+use nom::{
+    IResult,
+    error::{ParseError, FromExternalError, ErrorKind},
 };
 
 pub type Input<'a> = &'a str;
