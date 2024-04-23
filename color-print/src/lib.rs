@@ -284,6 +284,7 @@ pub use terminfo::*;
 mod tests {
     use super::*;
 
+    #[cfg(feature = "terminfo")]
     pub mod color_print {
         pub use super::*;
     }

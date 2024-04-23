@@ -38,7 +38,7 @@ enum Case {
 }
 
 /// Parses a color tag.
-pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
+pub fn color_tag(input: Input<'_>) -> Result<'_, ColorTag> {
     let tag = alt((
         map(
             tuple((tag("</"), space0, tag(">"))),
@@ -75,7 +75,7 @@ pub fn color_tag<'a>(input: Input<'a>) -> Result<'a, ColorTag> {
 }
 
 /// Parses any attributes inside a color tag.
-fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
+fn attr(input: Input<'_>) -> Result<'_, Change> {
     let mut parser = alt((
         style_attr,
         map(tuple((color_kind_specifier, specified_color)), |(kind, color)| kind.to_change(color)),
@@ -94,7 +94,7 @@ fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
     parser(input).map_err(|e| {
         match e {
             Err::Error(_) => {
-                let msg = if alphanumeric1::<&'a str, Error>(input).is_ok() {
+                let msg = if alphanumeric1::<&str, Error>(input).is_ok() {
                     "Unknown color attribute"
                 } else {
                     "Unable to parse this attribute"
@@ -107,7 +107,7 @@ fn attr<'a>(input: Input<'a>) -> Result<'a, Change> {
 }
 
 /// Parses a style attribute.
-fn style_attr<'a>(input: Input<'a>) -> Result<'a, Change> {
+fn style_attr(input: Input<'_>) -> Result<'_, Change> {
     let (input, word) = alpha1(input)?;
     let change = match word {
         "s" | "strong" | "bold" | "em" => Change::Bold,
@@ -124,7 +124,7 @@ fn style_attr<'a>(input: Input<'a>) -> Result<'a, Change> {
 }
 
 /// Parses specifiers like `"bg:"`.
-fn color_kind_specifier<'a>(input: Input<'a>) -> Result<'a, ColorKind> {
+fn color_kind_specifier(input: Input<'_>) -> Result<'_, ColorKind> {
     check_parser_before_failure(
         pair(spaced(alpha1), stag(":")),
         terminated(
@@ -140,7 +140,7 @@ fn color_kind_specifier<'a>(input: Input<'a>) -> Result<'a, ColorKind> {
 }
 
 /// Parses a color which has been prefixed by a specifier like `"bg:"` or `"fg:"`.
-fn specified_color<'a>(input: Input<'a>) -> Result<'a, Color> {
+fn specified_color(input: Input<'_>) -> Result<'_, Color> {
     with_failure_message(
         alt((
             map(color_16(Case::Lowercase), Color::Color16),
@@ -180,7 +180,7 @@ fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<Colo
 {
     const PALETTE_FAILURE_MESSAGE: &str = "Palette color must a number between 0 and 255";
 
-    fn pal_color<'a>(input: Input<'a>) -> Result<'a, u8> {
+    fn pal_color(input: Input<'_>) -> Result<'_, u8> {
         with_failure_message(u8, PALETTE_FAILURE_MESSAGE)(input)
     }
 
@@ -192,14 +192,14 @@ fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<Colo
         )
     }
 
-    fn pal_lower<'a>(input: Input<'a>) -> Result<'a, Color256> {
+    fn pal_lower(input: Input<'_>) -> Result<'_, Color256> {
         map(alt((
             pal_fn("palette", "pal", "p"),
             check_parser_before_failure(digit1, u8, PALETTE_FAILURE_MESSAGE)
         )), Color256)(input)
     }
 
-    fn pal_upper<'a>(input: Input<'a>) -> Result<'a, Color256> {
+    fn pal_upper(input: Input<'_>) -> Result<'_, Color256> {
         map(pal_fn("PALETTE", "PAL", "P"), Color256)(input)
     }
 
@@ -222,12 +222,12 @@ fn color_256<'a>(specified: Specified) -> impl Parser<'a, (Color256, Option<Colo
 /// Parses a true-color color, like `"rgb(10,20,30)"`. If the color to parse is declared as
 /// "specified", the only the lowercase functions will be available.
 fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<ColorKind>)> {
-    fn component<'a>(input: Input<'a>) -> Result<'a, u8> {
+    fn component(input: Input<'_>) -> Result<'_, u8> {
         with_failure_message(u8, "Bad RGB color component: must be a number between 0 and 255")
         (input)
     }
 
-    fn rgb_fn<'a>(name: &'a str) -> impl Parser<'a, ColorRgb> {
+    fn rgb_fn(name: &str) -> impl Parser<'_, ColorRgb> {
         map(
             function(
                 tag(name),
@@ -240,11 +240,11 @@ fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<Colo
         )
     }
 
-    fn rgb_lower<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
+    fn rgb_lower(input: Input<'_>) -> Result<'_, ColorRgb> {
         rgb_fn("rgb")(input)
     }
 
-    fn rgb_upper<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
+    fn rgb_upper(input: Input<'_>) -> Result<'_, ColorRgb> {
         rgb_fn("RGB")(input)
     }
 
@@ -266,10 +266,10 @@ fn color_rgb<'a>(specified: Specified) -> impl Parser<'a, (ColorRgb, Option<Colo
 }
 
 /// Parses an HTML-like color like `"#aabbcc"`.
-fn hex_rgb_color<'a>(input: Input<'a>) -> Result<'a, ColorRgb> {
-    fn component<'a>(input: Input<'a>) -> Result<'a, u8> {
+fn hex_rgb_color(input: Input<'_>) -> Result<'_, ColorRgb> {
+    fn component(input: Input<'_>) -> Result<'_, u8> {
         map_res(
-            take_while_m_n(2, 2, |c: char| c.is_digit(16)),
+            take_while_m_n(2, 2, |c: char| c.is_ascii_hexdigit()),
             |input| u8::from_str_radix(input, 16)
         )
         (input)

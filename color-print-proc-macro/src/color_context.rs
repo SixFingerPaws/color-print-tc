@@ -146,8 +146,10 @@ pub struct StateDiff {
     underline: Action<bool>,
     italics: Action<bool>,
     blink: Action<bool>,
+    #[cfg(not(feature = "terminfo"))]
     strike: Action<bool>,
     reverse: Action<bool>,
+    #[cfg(not(feature = "terminfo"))]
     conceal: Action<bool>,
 }
 
@@ -162,8 +164,10 @@ impl StateDiff {
             underline: Action::from_diff(Some(old.underline), Some(new.underline)),
             italics: Action::from_diff(Some(old.italics), Some(new.italics)),
             blink: Action::from_diff(Some(old.blink), Some(new.blink)),
+            #[cfg(not(feature = "terminfo"))]
             strike: Action::from_diff(Some(old.strike), Some(new.strike)),
             reverse: Action::from_diff(Some(old.reverse), Some(new.reverse)),
+            #[cfg(not(feature = "terminfo"))]
             conceal: Action::from_diff(Some(old.conceal), Some(new.conceal)),
         }
     }
@@ -579,6 +583,7 @@ impl Default for ExtColor {
 }
 
 #[derive(Debug, PartialEq, Clone)]
+#[allow(clippy::enum_variant_names)]
 pub enum Color {
     Color16(Color16),
     Color256(Color256),

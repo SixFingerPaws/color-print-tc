@@ -55,7 +55,7 @@ where
 }
 
 /// Parsed a spaced tag.
-pub fn stag<'a>(s: &'a str) -> impl Parser<'a, &'a str> {
+pub fn stag(s: &str) -> impl Parser<'_, &str> {
     spaced(tag(s))
 }
 
@@ -105,9 +105,9 @@ where
 }
 
 /// Parses an uppercase word.
-pub fn uppercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
+pub fn uppercase_word(input: Input<'_>) -> Result<'_, &str> {
     let (input, word) = alpha1(input)?;
-    if word.chars().all(|c| c >= 'A' && c <= 'Z') {
+    if word.chars().all(|c| c.is_ascii_uppercase()) {
         Ok((input, word))
     } else {
         Err(Err::Error(Error::new(input, ErrorKind::Alpha, None)))
@@ -115,9 +115,9 @@ pub fn uppercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
 }
 
 /// Parses a lowercase word.
-pub fn lowercase_word<'a>(input: Input<'a>) -> Result<'a, &'a str> {
+pub fn lowercase_word(input: Input<'_>) -> Result<'_, &str> {
     let (input, word) = alpha1(input)?;
-    if word.chars().all(|c| c >= 'a' && c <= 'z') {
+    if word.chars().all(|c| c.is_ascii_lowercase()) {
         Ok((input, word))
     } else {
         Err(Err::Error(Error::new(input, ErrorKind::Alpha, None)))
