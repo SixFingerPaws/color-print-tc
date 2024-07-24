@@ -64,6 +64,27 @@ pub fn cprint(input: TokenStream) -> TokenStream {
     get_macro("print", input)
 }
 
+/// The same as `eprint!()`, but parses color tags.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::ceprint;
+/// ceprint!("A <g>green</> word, {}", "placeholders are allowed");
+/// ```
+#[proc_macro]
+#[cfg(not(feature = "terminfo"))]
+pub fn ceprint(input: TokenStream) -> TokenStream {
+    get_macro("eprint", input)
+}
+
+/// The same as `eprint!()`, but parses color tags.
+#[proc_macro]
+#[cfg(feature = "terminfo")]
+pub fn ceprint(input: TokenStream) -> TokenStream {
+    get_macro("eprint", input)
+}
+
 /// The same as `println!()`, but parses color tags.
 ///
 /// #### Example
@@ -83,6 +104,27 @@ pub fn cprintln(input: TokenStream) -> TokenStream {
 #[cfg(feature = "terminfo")]
 pub fn cprintln(input: TokenStream) -> TokenStream {
     get_macro("println", input)
+}
+
+/// The same as `eprintln!()`, but parses color tags.
+///
+/// #### Example
+///
+/// ```
+/// # use color_print_proc_macro::ceprintln;
+/// ceprintln!("A <g>green</> word, {}", "placeholders are allowed");
+/// ```
+#[proc_macro]
+#[cfg(not(feature = "terminfo"))]
+pub fn ceprintln(input: TokenStream) -> TokenStream {
+    get_macro("eprintln", input)
+}
+
+/// The same as `eprintln!()`, but parses color tags.
+#[proc_macro]
+#[cfg(feature = "terminfo")]
+pub fn ceprintln(input: TokenStream) -> TokenStream {
+    get_macro("eprintln", input)
 }
 
 /// Colorizes a string literal, without formatting the `format!`-like placeholders.

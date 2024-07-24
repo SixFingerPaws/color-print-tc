@@ -17,6 +17,6 @@ terminfo = [
 ]
 
 [dependencies]
-color-print-proc-macro = "0.3.6"
+color-print-proc-macro = { git = "https://gitlab.com/iago-lito/color-print", branch = "dev", version = "0.3.6" }
 lazy_static = { version = "1.4", optional = true }
 terminfo_crate = { version = "0.7.3", optional = true, package = "terminfo" }

@@ -5,11 +5,19 @@
 //!  - `cformat!(<FORMAT_STRING> [, ARGS...])`
 //!  - `cprint!(<FORMAT_STRING> [, ARGS...])`
 //!  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
+//!  - `ceprint!(<FORMAT_STRING> [, ARGS...])`
+//!  - `ceprintln!(<FORMAT_STRING> [, ARGS...])`
 //!  - `cstr!(<FORMAT_STRING>)`
 //!  - `untagged!(<FORMAT_STRING>)`
 //!
-//! [`cformat!()`], [`cprint!()`], and [`cprintln!()`] have the same syntax as `format!()`,
-//! `print!()` and `println!()` respectively, but they accept an additional syntax inside the
+//! The macros have the same syntax as their corresponding [`std`] variants:
+//! - [`cformat!()`] as [`format!()`]
+//! - [`cprint!()`] as [`print!()`]
+//! - [`cprintln!()`] as [`println!()`]
+//! - [`ceprint!()`] as [`eprint!()`]
+//! - [`ceprintln!()`] as [`eprintln!()`]
+//!
+//! But they accept an additional syntax inside the
 //! format string: HTML-like tags which add ANSI colors/styles at compile-time.
 //!
 //! [`cstr!()`] only transforms the given string literal into another string literal, without
@@ -273,7 +281,7 @@
 //! | X    |          | `<0>`...`<255>` | `<palette(...)>`  | `<p(...)>` `<pal(...)>`                         |
 //! | X    |          | `<P(...)>` | `<bg:palette(...)>` | `<PALETTE(...)>` `<PAL(...)>` `<bg:p(...)>` `<bg:pal(...)>` |
 
-pub use color_print_proc_macro::{cformat, cprint, cprintln, cstr, untagged};
+pub use color_print_proc_macro::{ceprint, ceprintln, cformat, cprint, cprintln, cstr, untagged};
 
 #[cfg(feature = "terminfo")]
 mod terminfo;

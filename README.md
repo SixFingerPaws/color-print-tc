@@ -7,11 +7,19 @@ This library provides the following macros:
  - `cformat!(<FORMAT_STRING> [, ARGS...])`
  - `cprint!(<FORMAT_STRING> [, ARGS...])`
  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
+ - `ceprint!(<FORMAT_STRING> [, ARGS...])`
+ - `ceprintln!(<FORMAT_STRING> [, ARGS...])`
  - `cstr!(<FORMAT_STRING>)`
  - `untagged!(<FORMAT_STRING>)`
 
-`cformat!()`, `cprint!()`, and `cprintln!()` have the same syntax as `format!()`,
-`print!()` and `println!()` respectively, but they accept an additional syntax inside the
+The macros have the same syntax as their corresponding `std` variants:
+- `cformat!()` as `format!()`
+- `cprint!()` as `print!()`
+- `cprintln!()` as `println!()`
+- `ceprint!()` as `eprint!()`
+- `ceprintln!()` as `eprintln!()`
+
+But they accept an additional syntax inside the
 format string: HTML-like tags which add ANSI colors/styles at compile-time.
 
 `cstr!()` only transforms the given string literal into another string literal, without
