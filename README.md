@@ -9,6 +9,8 @@ This library provides the following macros:
  - `cprintln!(<FORMAT_STRING> [, ARGS...])`
  - `ceprint!(<FORMAT_STRING> [, ARGS...])`
  - `ceprintln!(<FORMAT_STRING> [, ARGS...])`
+ - `cwrite!(f, <FORMAT_STRING> [, ARGS...])`
+ - `cwriteln!(f, <FORMAT_STRING> [, ARGS...])`
  - `cstr!(<FORMAT_STRING>)`
  - `untagged!(<FORMAT_STRING>)`
 
@@ -18,6 +20,8 @@ The macros have the same syntax as their corresponding `std` variants:
 - `cprintln!()` as `println!()`
 - `ceprint!()` as `eprint!()`
 - `ceprintln!()` as `eprintln!()`
+- `cwrite!()` as `write!()`
+- `cwriteln!()` as `writeln!()`
 
 But they accept an additional syntax inside the
 format string: HTML-like tags which add ANSI colors/styles at compile-time.
