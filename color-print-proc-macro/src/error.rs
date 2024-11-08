@@ -41,7 +41,7 @@ impl ToTokens for SpanError {
     }
 }
 
-/// All possible errors which can occur when calling one of the three public macros.
+/// All possible errors which can occur when calling one of the public macros.
 #[derive(Debug, PartialEq, Clone)]
 pub enum Error {
     /// Error during the initial parsing of the macro arguments.
