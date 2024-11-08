@@ -37,7 +37,7 @@ By default, the provided macros will replace the tags found in the format string
 hexadecimal escape codes. E.g.:
 
 ```rust
-cprintln!("HELLO <green>WORLD</green>")
+cprintln!("HELLO <green>WORLD</green>");
 cprintln!("HELLO <green>WORLD</>"); // Alternative, shorter syntax
 ```
 
