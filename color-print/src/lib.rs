@@ -296,6 +296,8 @@ pub use terminfo::*;
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     #[cfg(feature = "terminfo")]
@@ -316,6 +318,22 @@ mod tests {
         assert_eq!(cformat!("Hi"), "Hi");
         assert_eq!(cformat!("Hi {}", 12), "Hi 12");
         assert_eq!(cformat!("Hi {n} {}", 12, n = 24), "Hi 24 12");
+
+        let mut s = String::new();
+        cwrite!(&mut s, "").unwrap();
+        assert_eq!(s, "");
+
+        let mut s = String::new();
+        cwrite!(&mut s, "Hi").unwrap();
+        assert_eq!(s, "Hi");
+
+        let mut s = String::new();
+        cwrite!(&mut s, "Hi {}", 12).unwrap();
+        assert_eq!(s, "Hi 12");
+
+        let mut s = String::new();
+        cwrite!(&mut s, "Hi {n} {}", 12, n = 24).unwrap();
+        assert_eq!(s, "Hi 24 12");
     }
 
     #[test]
@@ -359,6 +377,14 @@ mod tests {
                 \u{1b}[5mblink\u{1b}[25m
             "
         );
+
+        let mut s = String::new();
+        cwrite!(&mut s, "Hi <r>{v}</> {}", 12, v = "Hi").unwrap();
+        assert_eq!(s, "Hi \u{1b}[31mHi\u{1b}[39m 12");
+
+        let mut s = String::new();
+        cwriteln!(&mut s, "Hi <r>{v} {}", 12, v = "Hi").unwrap();
+        assert_eq!(s, "Hi \u{1b}[31mHi 12\u{1b}[39m\n");
     }
 
     #[test]
@@ -417,6 +443,10 @@ mod tests {
             cformat!("Hi <bold>word</bold> !"),
             format!("Hi {}word{} !", *BOLD, *CLEAR)
         );
+
+        let mut s = String::new();
+        cwrite!(&mut s, "<r>Hi</> {}", 12).unwrap();
+        assert_eq!(s, format!("{}Hi{} 12", *RED, *CLEAR));
     }
 
     #[test]
