@@ -60,6 +60,8 @@ pub enum Error {
     NoTagToClose,
     /// Trying to close a previous tag which does not match, like `<red>...</blue>`.
     MismatchCloseTag(String, String),
+    /// An invalid custom color definition.
+    CustomColor(String),
     /// Only one argument is allowed for the `cstr!()` and `untagged!()` macros.
     #[cfg(not(feature = "terminfo"))]
     TooManyArgs,
@@ -81,6 +83,7 @@ impl fmt::Display for Error {
             Self::MismatchCloseTag(tag1, tag2) => {
                 format!("Mismatch close tag between {} and {}", tag1, tag2)
             }
+            Self::CustomColor(msg) => msg.clone(),
             Self::TooManyArgs => "Too many arguments".to_owned(),
         };
         write!(f, "{}", msg)

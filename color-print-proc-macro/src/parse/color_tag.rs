@@ -3,9 +3,9 @@ use std::borrow::Cow;
 use nom::{
     Err,
     branch::alt,
-    bytes::complete::{tag, take_while_m_n},
+    bytes::complete::{tag, take_while, take_while_m_n},
     character::complete::{space0, alphanumeric1, alpha1, u8, digit1},
-    combinator::{consumed, map, map_res},
+    combinator::{consumed, map, map_res, peek, recognize},
     multi::separated_list1,
     sequence::{tuple, delimited, preceded, pair, terminated}, error::ErrorKind,
 };
@@ -38,7 +38,7 @@ enum Case {
 }
 
 /// Parses a color tag.
-pub fn color_tag(input: Input<'_>) -> Result<'_, ColorTag> {
+pub fn color_tag(input: Input<'_>) -> Result<'_, ColorTag<'_>> {
     let tag = alt((
         map(
             tuple((tag("</"), space0, tag(">"))),
@@ -77,6 +77,9 @@ pub fn color_tag(input: Input<'_>) -> Result<'_, ColorTag> {
 /// Parses any attributes inside a color tag.
 fn attr(input: Input<'_>) -> Result<'_, Change> {
     let mut parser = alt((
+        // Custom colors are tried first: their names can't collide with built-in tags, and they
+        // must be matched as whole words (e.g. a custom `bold_red` must not be parsed as `bold`):
+        map(custom_color, |color| Change::Foreground(Color::ColorRgb(color))),
         style_attr,
         map(tuple((color_kind_specifier, specified_color)), |(kind, color)| kind.to_change(color)),
         map(color_16(Case::Lowercase), |color_16| Change::Foreground(Color::Color16(color_16))),
@@ -103,6 +106,22 @@ fn attr(input: Input<'_>) -> Result<'_, Change> {
             e => e
         }
     })
+}
+
+/// Parses a custom color name, registered with a `colors = { ... }` macro argument. The name
+/// must be followed by the end of the attribute (`,` or `>`, optionally preceded by spaces).
+fn custom_color(input: Input<'_>) -> Result<'_, ColorRgb> {
+    use crate::custom_colors::{is_name_char, is_name_start_char, lookup};
+
+    let (rest, name) = recognize(pair(
+        take_while_m_n(1, 1, is_name_start_char),
+        take_while(is_name_char),
+    ))(input)?;
+    peek(pair(space0, alt((tag(","), tag(">")))))(rest)?;
+    match lookup(name) {
+        Some(color) => Ok((rest, color)),
+        None => Err(Err::Error(Error::new(input, ErrorKind::Tag, None))),
+    }
 }
 
 /// Parses a style attribute.
@@ -142,6 +161,7 @@ fn color_kind_specifier(input: Input<'_>) -> Result<'_, ColorKind> {
 fn specified_color(input: Input<'_>) -> Result<'_, Color> {
     with_failure_message(
         alt((
+            map(custom_color, Color::ColorRgb),
             map(color_16(Case::Lowercase), Color::Color16),
             map(color_256(Specified::True), |(color, _)| Color::Color256(color)),
             map(color_rgb(Specified::True), |(color, _)| Color::ColorRgb(color)),

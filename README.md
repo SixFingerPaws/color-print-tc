@@ -14,22 +14,22 @@ This library provides the following macros:
  - `cstr!(<FORMAT_STRING>)`
  - `untagged!(<FORMAT_STRING>)`
 
-The macros have the same syntax as their corresponding `std` variants:
-- `cformat!()` as `format!()`
-- `cprint!()` as `print!()`
-- `cprintln!()` as `println!()`
-- `ceprint!()` as `eprint!()`
-- `ceprintln!()` as `eprintln!()`
-- `cwrite!()` as `write!()`
-- `cwriteln!()` as `writeln!()`
+The macros have the same syntax as their corresponding [`std`] variants:
+- [`cformat!()`] as [`format!()`]
+- [`cprint!()`] as [`print!()`]
+- [`cprintln!()`] as [`println!()`]
+- [`ceprint!()`] as [`eprint!()`]
+- [`ceprintln!()`] as [`eprintln!()`]
+- [`cwrite!()`] as [`write!()`]
+- [`cwriteln!()`] as [`writeln!()`]
 
 But they accept an additional syntax inside the
 format string: HTML-like tags which add ANSI colors/styles at compile-time.
 
-`cstr!()` only transforms the given string literal into another string literal, without
+[`cstr!()`] only transforms the given string literal into another string literal, without
 formatting anything else than the colors tag.
 
-`untagged!()` removes all the tags found in the given string literal.
+[`untagged!()`] removes all the tags found in the given string literal.
 
 ### What does it do ?
 
@@ -176,14 +176,65 @@ This has one pro and several cons:
 ##### Cons
 
 * This adds a little runtime payload;
-* This adds two dependencies: `lazy_static` and `terminfo`;
+* This adds two dependencies: [`lazy_static`] and [`terminfo`];
 * The styles `<strike>` and `<conceal>` are not handled;
 * With `terminfo`, many styles are not resettable individually, which implies longer format
   sequences for the same result;
 * For now, the provided macros can only be used in one thread.
 
-`lazy_static`: https://crates.io/crates/lazy_static
-`terminfo`: https://crates.io/crates/terminfo
+[`lazy_static`]: https://crates.io/crates/lazy_static
+[`terminfo`]: https://crates.io/crates/terminfo
+
+## Custom colors
+
+In addition to the built-in tags, you can define your own named RGB colors and use them as
+tags, exactly like the built-in colors. Since the tags are processed at compile-time, custom
+colors are given to the macros as a compile-time configuration argument, placed **right
+before the format string**:
+
+```rust
+cprintln!(
+    colors = { brand: (255, 100, 0), warn: "#ffaa00", info: rgb(0, 120, 255) },
+    "<brand>Hello</>, <bg:warn,bold>{}</>!",
+    "world"
+);
+
+let s = cformat!(colors = { brand: (255, 100, 0) }, "<brand>x</brand>");
+assert_eq!(s, "\u{1b}[38;2;255;100;0mx\u{1b}[39m");
+
+// With `cwrite!()` / `cwriteln!()`, the colors come after the destination:
+let mut out = String::new();
+cwrite!(&mut out, colors = { brand: (255, 100, 0) }, "<brand>x</>").unwrap();
+```
+
+* Each color can be written as `(r, g, b)`, `rgb(r, g, b)` or `"#rrggbb"`;
+* A color name is an identifier, or a string literal for names containing `-` (e.g.
+  `"dark-orange": (200, 80, 0)`); it must not collide with a built-in tag name;
+* `<name>` and `<fg:name>` set the foreground color, `<bg:name>` sets the background color;
+* Custom colors can be combined and nested with any other tag, and closed with `</name>` or
+  `</>`.
+
+### Defining colors once: `define_colors!()`
+
+To avoid repeating the same colors on every call, [`define_colors!()`] generates local versions
+of all the macros of this crate, with the given colors already configured. Call it inside a
+dedicated module, then import the macros from that module:
+
+```rust
+mod palette {
+    color_print::define_colors! {
+        brand: (255, 100, 0),
+        warn: "#ffaa00",
+    }
+}
+use palette::{cformat, cprintln};
+
+cprintln!("<brand>Hello</> <bg:warn>world</>");
+assert_eq!(cformat!("<brand>x</>"), "\u{1b}[38;2;255;100;0mx\u{1b}[39m");
+```
+
+*Note*: as with the built-in `rgb()` tags, custom colors produce no styling when the feature
+`terminfo` is activated.
 
 ## Naming rules of the tags:
 

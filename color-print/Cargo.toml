@@ -17,7 +17,7 @@ terminfo = [
 ]
 
 [dependencies]
-color-print-proc-macro = "0.3.7"
-# color-print-proc-macro = { version = "0.3.7", path = "../color-print-proc-macro" }
+# color-print-proc-macro = "0.3.7"
+color-print-proc-macro = { version = "0.3.7", path = "../color-print-proc-macro" }
 lazy_static = { version = "1.4", optional = true }
 terminfo_crate = { version = "0.7.3", optional = true, package = "terminfo" }

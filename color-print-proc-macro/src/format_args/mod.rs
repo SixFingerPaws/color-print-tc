@@ -24,10 +24,14 @@ pub fn get_args_and_format_string(
 }
 
 /// Parses the arguments of a `format!`-like macro.
+///
+/// An optional leading `colors = { ... }` argument is removed and its custom colors are
+/// registered (see [`crate::custom_colors`]).
 pub fn parse_args(input: TokenStream) -> Result<Punctuated<FormatArg, Comma>, SpanError> {
+    let input = crate::custom_colors::extract_config(input.into())?;
     let parser = Punctuated::<FormatArg, Token![,]>::parse_terminated;
     parser
-        .parse(input)
+        .parse2(input)
         .map_err(|e| Error::Parse(e.to_string()).into())
 }
 

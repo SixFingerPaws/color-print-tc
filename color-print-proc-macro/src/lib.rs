@@ -1,6 +1,6 @@
 //! This internal library provides the procedural macros needed by the crate [`color-print`].
 //!
-//! [`color-print`]: https://crates.io/crates/color-print
+//! [`color-print`]: https://github.com/SixFingerPaws/color-print-tc
 
 extern crate proc_macro;
 
@@ -11,6 +11,7 @@ mod ansi;
 #[cfg(not(feature = "terminfo"))]
 mod ansi_constants;
 mod color_context;
+mod custom_colors;
 mod error;
 mod format_args;
 mod parse;
@@ -209,6 +210,32 @@ pub fn cstr(_: TokenStream) -> TokenStream {
     panic!("Macro cstr!() cannot be used with terminfo feature")
 }
 
+/// Defines custom RGB colors once, by generating local versions of every macro of this crate
+/// with the given colors already configured.
+///
+/// The generated macros have the same names as the original ones (`cformat!()`, `cprintln!()`,
+/// `cwrite!()`, `cstr!()`, `untagged!()`...), and are exported with `pub(crate) use`, so this
+/// macro should be called inside a dedicated module (see the `color-print` crate documentation):
+///
+/// ```ignore
+/// mod colors {
+///     color_print::define_colors! {
+///         brand: (255, 100, 0),
+///         warn: "#ffaa00",
+///     }
+/// }
+/// use colors::{cformat, cprintln};
+///
+/// cprintln!("<brand>Hello</> <bg:warn,bold>world</>");
+/// assert_eq!(cformat!("<brand>x</>"), "\u{1b}[38;2;255;100;0mx\u{1b}[39m");
+/// ```
+#[proc_macro]
+pub fn define_colors(input: TokenStream) -> TokenStream {
+    crate::custom_colors::define_colors(input.into())
+        .unwrap_or_else(|err| err.to_token_stream())
+        .into()
+}
+
 struct WriteInput {
     dst: Expr,
     rest: TokenStream,
@@ -218,8 +245,10 @@ impl Parse for WriteInput {
     fn parse(input: ParseStream) -> syn::parse::Result<Self> {
         let dst: Expr = input.parse()?;
         let _: Comma = input.parse()?;
-        let rest = input.parse_terminated(Expr::parse, Comma)?;
-        let rest = quote! { #rest }.into(); // Not sure how to do best?
+        // Keep the rest as raw tokens: it may start with a `colors = { ... }` argument, which is
+        // not a valid expression:
+        let rest: proc_macro2::TokenStream = input.parse()?;
+        let rest = rest.into();
         Ok(Self { dst, rest })
     }
 }
